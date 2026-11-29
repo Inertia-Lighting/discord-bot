@@ -11,7 +11,7 @@
   },
   "type": "module",
   "scripts": {
-    "lint": "npx eslint --fix",
+    "lint": "npx oxlint --fix",
     "build": "npx prisma generate --no-hints && npx tsc --build && npx tsc-alias",
     "test": "npm run prepare && npx prisma generate --no-hints",
     "prepare": "npm run lint",
@@ -22,28 +22,29 @@
     "npm": ">=10.8.0"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.10.0",
+    "@stylistic/eslint-plugin": "^6.0.1",
     "@types/string-similarity": "4.0.2",
-    "eslint": "10.8.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
     "eslint-plugin-simple-import-sort": "^14.0.0",
-    "globals": "^17.8.0",
-    "typescript": "6.0.3",
-    "typescript-eslint": "^8.65.0"
+    "globals": "^17.14.0",
+    "typescript": "7.0.2"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.9.1",
-    "@prisma/client": "^7.9.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "better-discord-transcripts": "^2.0.0",
-    "discord.js": "14.27.0",
-    "dotenv": "17.4.2",
-    "got": "^15.1.0",
+    "discord.js": "14.28.1",
+    "dotenv": "18.0.10",
+    "got": "^16.2.0",
     "lowdb": "^7.0.1",
-    "module-alias": "2.3.4",
-    "moment-timezone": "0.6.3",
-    "prisma": "^7.9.1",
+    "module-alias": "2.3.5",
+    "moment-timezone": "0.6.6",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "prisma": "^7.10.1",
     "sharp": "^0.35.5",
     "string-similarity": "4.0.4",
-    "tsc-alias": "^1.9.1"
+    "tsc-alias": "^1.9.12"
   },
   "resolutions": {
     "strip-ansi": "6.0.1",
