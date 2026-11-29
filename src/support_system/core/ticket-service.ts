@@ -4,6 +4,7 @@
 
 /* ------------------------------ Dependencies ------------------------------ */
 
+import * as DiscordTranscripts from 'better-discord-transcripts'
 import * as Discord from 'discord.js'
 
 import { CustomEmbed } from '@/common/message.js'
@@ -297,12 +298,15 @@ export class SupportTicketServiceImpl implements SupportTicketService {
             'unknown'
 
         // Generate transcript
-        // const transcript = await DiscordTranscripts.createTranscript(channel, {
-        //     limit: -1,
-        //     filename: `transcript_${channel.name}.html`,
-        //     saveImages: true,
-        //     poweredBy: false,
-        // });
+        const transcript = await DiscordTranscripts.createTranscript(
+            channel as unknown as Parameters<typeof DiscordTranscripts.createTranscript>[0],
+            {
+                limit: -1,
+                filename: `transcript_${channel.name}.html`,
+                saveImages: true,
+                poweredBy: false,
+            }
+        );
 
         // Get channel participants
         const messages = await channel.messages.fetch();
@@ -362,7 +366,7 @@ export class SupportTicketServiceImpl implements SupportTicketService {
 
         const transcriptMessage = await transcriptsChannel.send({
             embeds: [transcriptEmbed],
-            // files: [transcript],
+            files: [transcript],
         });
 
         // Send feedback survey if requested
