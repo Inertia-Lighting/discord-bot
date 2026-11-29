@@ -12,11 +12,9 @@ import { compareTwoStrings } from 'string-similarity'
 
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
+import { Prisma } from '@/lib/prisma/client.js'
 import { TransactionsCreateManyUserInput } from '@/lib/prisma/models.js'
 import prisma from '@/lib/prisma_client.js'
-
-import { PrismaProductData } from '@/types/index.js'
-import { Prisma } from '../../../lib/prisma/client.js'
 import config from '@/utilities/bot_config.js'
 import { DbProductsCache } from '@/utilities/productCache.js'
 
