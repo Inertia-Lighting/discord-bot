@@ -1,0 +1,84 @@
+{
+    "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+    "plugins": [],
+    "jsPlugins": [
+        "eslint-plugin-simple-import-sort",
+        "@stylistic/eslint-plugin",
+        "eslint-plugin-perfectionist"
+    ],
+    "categories": {
+        "correctness": "off"
+    },
+    "env": {
+        "builtin": true,
+        "node": true
+    },
+    "ignorePatterns": [
+        "dist/",
+        "node_modules"
+    ],
+    "rules": {
+        "simple-import-sort/imports": "warn",
+        "simple-import-sort/exports": "warn",
+        "@stylistic/no-confusing-arrow": [
+            "warn",
+            {
+                "onlyOneSimpleParam": true
+            }
+        ],
+        "@stylistic/spaced-comment": [
+            "warn",
+            "always"
+        ],
+        "no-duplicate-imports": "warn",
+        "complexity": [
+            "error",
+            20
+        ],
+        "default-case": "warn",
+        "default-case-last": "warn",
+        "eqeqeq": "warn",
+        "max-depth": [
+            "error",
+            4
+        ],
+        "max-nested-callbacks": [
+            "error",
+            2
+        ],
+        "max-params": [
+            "error",
+            5
+        ],
+        "no-array-constructor": "error",
+        "no-delete-var": "error",
+        "no-empty": "warn",
+        "no-empty-function": "warn",
+        "no-eq-null": "warn",
+        "no-eval": "error",
+        "no-extra-label": "warn",
+        "no-implied-eval": "warn",
+        "no-label-var": "error",
+        "no-lonely-if": "warn",
+        "no-negated-condition": "error",
+        "no-new-wrappers": "warn",
+        "no-param-reassign": "error",
+        "no-proto": "warn",
+        "no-redeclare": "error",
+        "no-return-assign": "warn",
+        "no-shadow": "warn",
+        "no-unneeded-ternary": "warn",
+        "no-unused-expressions": "warn",
+        "no-unused-vars": "warn",
+        "no-unused-labels": "warn",
+        "no-unused-private-class-members": "warn",
+        "no-useless-catch": "warn",
+        "no-useless-escape": "warn",
+        "no-var": "warn",
+        "prefer-arrow-callback": "warn",
+        "prefer-const": "warn",
+        "sort-vars": "warn",
+        "vars-on-top": "warn",
+        "yoda": "warn"
+    }
+}
