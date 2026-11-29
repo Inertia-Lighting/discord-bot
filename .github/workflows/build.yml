@@ -21,7 +21,7 @@ jobs:
         - name: Use Node.js ${{ matrix.node-version }}
           uses: pnpm/action-setup@v6
           with:
-            version: 11.17.0
+            version: 12.24.0
             cache: true
         # - name: Use Latest Corepack
         #   run: |
