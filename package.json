@@ -39,7 +39,7 @@
     "lowdb": "^7.0.1",
     "module-alias": "2.3.5",
     "moment-timezone": "0.6.6",
-    "oxfmt": "^0.80.0",
+    "oxfmt": "^0.81.0",
     "oxlint": "^1.95.0",
     "prisma": "^7.10.1",
     "sharp": "^0.35.5",
