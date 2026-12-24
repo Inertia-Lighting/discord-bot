@@ -9,7 +9,11 @@ const config = {
     staff_guild_id: '1137873524208439326',
 
     // Bot Channels
-    suggestions_category_id: '832009347818061904',
+    // the three suggestion channels come from the environment, so a test server can use its own
+    suggestions_intake_channel_id: `${process.env.BOT_SUGGESTIONS_INTAKE_CHANNEL_ID ?? ''}`, // the channel that holds the "Make a suggestion" button
+    suggestions_forum_channel_id: `${process.env.BOT_SUGGESTIONS_FORUM_CHANNEL_ID ?? ''}`, // the forum where the bot posts one post per suggestion topic
+    suggestions_top_contenders_channel_id: `${process.env.BOT_SUGGESTIONS_TOP_CONTENDERS_CHANNEL_ID ?? ''}`, // where a topic is announced once it has enough upvotes; leave empty to turn this off
+    suggestions_top_contender_upvotes: 30, // a single suggestion in the old channels got 13 upvotes on average, and 1 in 20 got more than 30
     support_information_channel_id: '814197612491833354',
     support_tickets_category_id: '805191315947913236',
     support_tickets_transcripts_channel_id: '806602125610057729',

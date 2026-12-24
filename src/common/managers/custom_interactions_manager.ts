@@ -250,12 +250,13 @@ export class CustomInteractionsManager {
                 interaction_name = interaction.commandName.toLowerCase();
                 break;
             }
+            /* a custom id may carry data for its handler after a colon: "identifier:data" */
             case Discord.InteractionType.MessageComponent: {
-                interaction_name = interaction.customId.toLowerCase();
+                interaction_name = interaction.customId.split(':')[0].toLowerCase();
                 break;
             }
             case Discord.InteractionType.ModalSubmit: {
-                interaction_name = interaction.customId.toLowerCase();
+                interaction_name = interaction.customId.split(':')[0].toLowerCase();
                 break;
             }
             default: {
