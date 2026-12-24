@@ -6,6 +6,7 @@
 
 import { type SuggestionCategory, type SuggestionStatus, SuggestionVoteType } from '@/lib/prisma/enums.js';
 import prisma from '@/lib/prisma_client.js';
+import { sameThingPattern } from '@/suggestions/vocabulary.js';
 
 // ------------------------------------------------------------//
 
@@ -184,13 +185,15 @@ export async function mergeTopics(source_topic_id: string, target_topic_id: stri
 /**
  * Finds the existing topics most likely to be the same request as a new suggestion, best match first.
  *
- * Two rankings are combined, because each one finds matches the other misses:
+ * Three rankings are combined, because each one finds matches the others miss:
  * - spelling similarity (pg_trgm) against topic titles and how earlier suggestions were worded
  * - word search (stemmed, any word) over the same text
+ * - topics about the same thing under another name, see vocabulary.ts; the more its suggestions mention it, the higher
  * Measured on 300 real suggestions, the right topic was in the first 3 results for 75% and the first 5 for 81%.
  */
 export async function findSimilarTopicIds(title: string, details: string, limit: number): Promise<string[]> {
     const text = `${title}\n${details}`;
+    const same_thing = sameThingPattern(text);
 
     const rows = await prisma.$queryRaw<{ id: string }[]>`
         WITH spelling AS (
@@ -242,12 +245,32 @@ export async function findSimilarTopicIds(title: string, details: string, limit:
             FROM words
             ORDER BY score DESC
             LIMIT 10
+        ),
+        mentions AS (
+            SELECT suggestion."topicId" AS id,
+                count(*) AS suggestions,
+                count(*) FILTER (
+                    WHERE lower(suggestion.content) ~ ${same_thing}::text
+                        OR lower(COALESCE(suggestion.summary, '')) ~ ${same_thing}::text
+                ) AS mentioning
+            FROM inertia_main."Suggestions" suggestion
+            WHERE suggestion."topicId" IS NOT NULL
+            GROUP BY suggestion."topicId"
+        ),
+        same_thing_ranked AS (
+            SELECT id, row_number() OVER (ORDER BY mentioning * mentioning::float / suggestions DESC) AS position
+            FROM mentions
+            WHERE mentioning > 0
+            ORDER BY position
+            LIMIT 10
         )
         SELECT id
         FROM (
             SELECT id, position FROM spelling_ranked
             UNION ALL
             SELECT id, position FROM words_ranked
+            UNION ALL
+            SELECT id, position FROM same_thing_ranked
         ) ranked
         GROUP BY id
         ORDER BY sum(1.0 / (20 + position)) DESC
