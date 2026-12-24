@@ -6,7 +6,7 @@
 
 import * as Discord from 'discord.js'
 
-import { automatedQuickSupportHandler, suggestionsCategoryHandler } from '@/common/handlers/index.js'
+import { automatedQuickSupportHandler } from '@/common/handlers/index.js'
 import config from '@/utilities/bot_config.js'
 
 /* ------------------------------- Definition ------------------------------- */
@@ -31,12 +31,6 @@ export default {
 
         /* only allow text channels */
         if (!message.channel.isTextBased()) return;
-
-        /* handle messages sent in suggestions channels */
-        if (message.channel.parent?.id === config.suggestions_category_id) {
-            suggestionsCategoryHandler(message);
-            return;
-        }
 
         /* respond to mentions of this bot */
         if (

@@ -15,7 +15,8 @@
     "build": "npx prisma generate --no-hints && npx tsc --build && npx tsc-alias",
     "test": "npm run prepare && npx prisma generate --no-hints",
     "prepare": "npm run lint",
-    "start": "node --trace-warnings --enable-source-maps ."
+    "start": "node --trace-warnings --enable-source-maps .",
+    "import:suggestions": "node --enable-source-maps ./dist/scripts/import_suggestions.js"
   },
   "engines": {
     "node": ">=22.0.0",
