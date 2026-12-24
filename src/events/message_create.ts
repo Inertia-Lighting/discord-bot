@@ -7,6 +7,7 @@
 import * as Discord from 'discord.js'
 
 import { automatedQuickSupportHandler } from '@/common/handlers/index.js'
+import { removeMessageTypedInIntake } from '@/suggestions/intake_guard.js'
 import config from '@/utilities/bot_config.js'
 
 /* ------------------------------- Definition ------------------------------- */
@@ -31,6 +32,13 @@ export default {
 
         /* only allow text channels */
         if (!message.channel.isTextBased()) return;
+
+        /* nobody may type in the channel with the suggestion button */
+        if (message.channelId === config.suggestions_intake_channel_id) {
+            removeMessageTypedInIntake(message).catch(console.trace);
+
+            return;
+        }
 
         /* respond to mentions of this bot */
         if (

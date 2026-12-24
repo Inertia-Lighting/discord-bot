@@ -10,6 +10,7 @@ import * as Discord from 'discord.js';
 import { CustomEmbed } from '@/common/message.js';
 import { SuggestionCategory, SuggestionStatus } from '@/lib/prisma/enums.js';
 import type { StoredSuggestion, TopicSummary } from '@/suggestions/repository.js';
+import config from '@/utilities/bot_config.js';
 
 // ------------------------------------------------------------//
 
@@ -97,6 +98,35 @@ export function intakePanelMessage(): MessageContents {
                 ],
             },
         ],
+    };
+}
+
+/**
+ * Sent privately to a member whose message was removed from the intake channel, with what they typed so it is not lost.
+ */
+export function typedInIntakeDirectMessage(typed_text: string): MessageContents {
+    const intake_channel = Discord.channelMention(config.suggestions_intake_channel_id);
+
+    const description = [
+        `Your message in ${intake_channel} was removed. That channel is only for the suggestion button, so nobody can chat there, including staff.`,
+        '',
+        '**To make a suggestion:** press **Make a suggestion** in that channel and fill in the form.',
+        `**To discuss a suggestion:** reply inside its topic in ${Discord.channelMention(config.suggestions_forum_channel_id)}.`,
+    ];
+    if (typed_text.length > 0) description.push('', '**What you wrote:**', typed_text.slice(0, 2000));
+
+    return {
+        embeds: [CustomEmbed.from({ title: 'Your message was removed', description: description.join('\n') })],
+        components: [],
+    };
+}
+
+/**
+ * The short notice in the intake channel itself; it is removed again after a few seconds.
+ */
+export function typedInIntakeNotice(user_id: string): { content: string } {
+    return {
+        content: `${Discord.userMention(user_id)}, you can't send messages in this channel. Press **Make a suggestion** above instead.`,
     };
 }
 
