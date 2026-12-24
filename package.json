@@ -22,7 +22,8 @@
         "build": "prisma generate --no-hints && tsc --build && tsc-alias",
         "test": "pnpm run prepare && prisma generate --no-hints",
         "prepare": "pnpm run lint",
-        "start": "node --trace-warnings --enable-source-maps ."
+        "start": "node --trace-warnings --enable-source-maps .",
+        "import:suggestions": "node --enable-source-maps ./dist/scripts/import_suggestions.js"
     },
     "engines": {
         "node": ">=22.0.0",
