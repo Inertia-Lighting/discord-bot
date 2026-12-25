@@ -29,6 +29,10 @@ export const MATCH_CHOICE_NEW = 'new';
 export const TITLE_MAX_LENGTH = 90;
 export const DETAILS_MAX_LENGTH = 1500;
 
+/* what a member on the suggestion blacklist sees; the reason staff gave is not shown */
+export const BLACKLISTED_TEXT =
+    'You are not allowed to make suggestions. If you think this is a mistake, please contact support.';
+
 const CATEGORY_LABELS: Record<SuggestionCategory, string> = {
     [SuggestionCategory.product]: 'Product',
     [SuggestionCategory.service]: 'Service',
