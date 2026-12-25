@@ -8,19 +8,11 @@ import * as Discord from 'discord.js'
 import { compareTwoStrings } from 'string-similarity'
 
 import { CustomEmbed } from '@/common/message.js'
+import { topics as quick_support_topics } from '@/lib/quick_support/index.js'
+import { QSTopic } from '@/types/index.js'
 import { clampNumber } from '@/utilities/index.js'
 
 /* -------------------------------- Constants ------------------------------- */
-
-type QuickSupportTopic = {
-    id: string,
-    title: string,
-    searchable_queries: string[],
-    support_contents: string,
-};
-
-
-const quick_support_topics: QuickSupportTopic[] = [];
 
 const confidence_threshold = 0.75; // on a scale from <0, 1> (inclusive), how similar the two strings should be to match
 
@@ -31,7 +23,7 @@ function getSimilarityScore(string_1: string, string_2: string): number {
     return compareTwoStrings(string_1.toLowerCase(), string_2.toLowerCase()); // returns a number between <0, 1> (inclusive)
 }
 
-function generateSimilarityScoreForQuickSupportTopic(user_input: string, quick_support_topic: QuickSupportTopic): number {
+function generateSimilarityScoreForQuickSupportTopic(user_input: string, quick_support_topic: QSTopic): number {
     let similarity_score = 0;
 
     for (const searchable_query of quick_support_topic.searchable_queries) {
@@ -49,7 +41,7 @@ function generateSimilarityScoreForQuickSupportTopic(user_input: string, quick_s
     return similarity_score;
 }
 
-function findPotentialMatchingQuickSupportTopics(user_input: string): (QuickSupportTopic & { similarity_score: number; })[] {
+function findPotentialMatchingQuickSupportTopics(user_input: string): (QSTopic & { similarity_score: number; })[] {
     const mapped_quick_support_topics = [];
     for (const quick_support_topic of quick_support_topics) {
         mapped_quick_support_topics.push({
