@@ -392,3 +392,34 @@ export async function setUpvote(topic_id: string, discord_id: string): Promise<v
         update: { vote: SuggestionVoteType.up },
     });
 }
+
+// ------------------------------------------------------------//
+//                          Blacklist                          //
+// ------------------------------------------------------------//
+
+export interface BlacklistEntry {
+    discordId: string;
+    reason: string;
+    staffDiscordId: string;
+    createdAt: Date;
+}
+
+export async function findBlacklistEntry(discord_id: string): Promise<BlacklistEntry | null> {
+    return prisma.suggestionBlacklist.findUnique({ where: { discordId: discord_id } });
+}
+
+/**
+ * Returns false when the member was already blacklisted; the existing entry is kept as it is.
+ */
+export async function addBlacklistEntry(entry: Omit<BlacklistEntry, 'createdAt'>): Promise<boolean> {
+    const result = await prisma.suggestionBlacklist.createMany({ data: [entry], skipDuplicates: true });
+    return result.count === 1;
+}
+
+/**
+ * Returns false when the member was not blacklisted.
+ */
+export async function removeBlacklistEntry(discord_id: string): Promise<boolean> {
+    const result = await prisma.suggestionBlacklist.deleteMany({ where: { discordId: discord_id } });
+    return result.count === 1;
+}

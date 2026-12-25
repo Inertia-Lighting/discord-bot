@@ -9,7 +9,8 @@ import {
     CustomInteractionAccessLevel,
     CustomInteractionRunContext,
 } from '@/common/managers/custom_interactions_manager.js';
-import { CREATE_BUTTON_ID, suggestionModal } from '@/suggestions/messages.js';
+import { openSuggestionForm } from '@/suggestions/flow.js';
+import { CREATE_BUTTON_ID } from '@/suggestions/messages.js';
 
 // ------------------------------------------------------------//
 
@@ -25,6 +26,6 @@ export default new CustomInteraction({
         if (!interaction.isButton()) return;
         if (!interaction.inCachedGuild()) return;
 
-        await interaction.showModal(suggestionModal());
+        await openSuggestionForm(interaction);
     },
 });

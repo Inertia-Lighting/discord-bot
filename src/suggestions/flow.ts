@@ -10,6 +10,7 @@ import * as Discord from 'discord.js';
 import { SuggestionCategory, SuggestionVoteType } from '@/lib/prisma/enums.js';
 import {
     additionalSuggestionMessage,
+    BLACKLISTED_TEXT,
     duplicateCheckMessage,
     intakePanelMessage,
     MANAGED_TAG_NAMES,
@@ -17,6 +18,7 @@ import {
     MODAL_CATEGORY_FIELD,
     MODAL_DETAILS_FIELD,
     MODAL_TITLE_FIELD,
+    suggestionModal,
     TITLE_MAX_LENGTH,
     topicMessage,
     topicTagNames,
@@ -25,6 +27,7 @@ import {
 } from '@/suggestions/messages.js';
 import {
     createPendingSuggestion,
+    findBlacklistEntry,
     findLastPlacedSuggestionTime,
     findOldestSuggestion,
     findOrCreateTopic,
@@ -228,10 +231,28 @@ async function placeSuggestion(
 }
 
 /**
+ * The member pressed "Make a suggestion".
+ */
+export async function openSuggestionForm(interaction: Discord.ButtonInteraction<'cached'>): Promise<void> {
+    if (await findBlacklistEntry(interaction.user.id)) {
+        await interaction.reply({ flags: ['Ephemeral'], content: BLACKLISTED_TEXT });
+        return;
+    }
+
+    await interaction.showModal(suggestionModal());
+}
+
+/**
  * The member sent the suggestion form.
  */
 export async function handleSuggestionSubmitted(interaction: Discord.ModalSubmitInteraction<'cached'>): Promise<void> {
     await interaction.deferReply({ flags: ['Ephemeral'] });
+
+    /* checked again because the member may have been blacklisted while the form was open */
+    if (await findBlacklistEntry(interaction.user.id)) {
+        await interaction.editReply({ content: BLACKLISTED_TEXT });
+        return;
+    }
 
     const last_suggestion_time = await findLastPlacedSuggestionTime(interaction.user.id);
     const next_allowed_time = (last_suggestion_time?.getTime() ?? 0) + SUGGESTION_COOLDOWN_MS;
@@ -283,6 +304,11 @@ export async function handleDuplicateCheckAnswered(interaction: Discord.ButtonIn
     const [, suggestion_id, choice] = interaction.customId.split(':');
 
     await interaction.deferUpdate();
+
+    if (await findBlacklistEntry(interaction.user.id)) {
+        await interaction.editReply({ content: BLACKLISTED_TEXT, embeds: [], components: [] });
+        return;
+    }
 
     const suggestion = suggestion_id ? await findPendingSuggestion(suggestion_id, interaction.user.id) : null;
     if (!suggestion || !choice) {
