@@ -6,7 +6,7 @@
 
 import * as Discord from 'discord.js'
 
-import { addModerationActionToDatabase } from '@/common/handlers/index.js'
+import { recordModerationAction } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 
 /* ------------------------------- Definition ------------------------------- */
@@ -163,31 +163,14 @@ export default new CustomInteraction({
             return;
         }
 
-        /* add the moderation action to the database */
-        // Calculate ten years ahead from now
-        const banDate = new Date();
-        banDate.setFullYear(banDate.getFullYear() + 10);
+        const expires_at = new Date();
+        expires_at.setFullYear(expires_at.getFullYear() + 10);
 
-        const successfully_logged_to_database = await addModerationActionToDatabase(
-            user_to_ban.id,
-            interaction.user.id,
-            {
-                duration: banDate.toISOString(),
-                punishmentType: 'ban',
-                punishmentReason: ban_reason,
-            }
-        )
-
-        /* if logging to the database failed, dm the staff member */
-        if (!successfully_logged_to_database) {
-            try {
-                const staff_member_dm_channel = await interaction.user.createDM();
-                staff_member_dm_channel.send({
-                    content: `${interaction.user}, something went wrong while logging to the database, please contact our development team!`,
-                });
-            } catch {
-                // ignore any errors since the staff member may have their dms disabled or blocked
-            }
-        }
+        await recordModerationAction(interaction, {
+            type: 'ban',
+            user: user_to_ban,
+            reason: ban_reason,
+            expires_at,
+        });
     },
 });

@@ -6,10 +6,11 @@
 
 import * as Discord from 'discord.js'
 
+import { replyWithPages } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
 import { createNoteForUser, lookupNoteForUser, lookupNotesForUser, purgeNotesFromUser, removeNoteFromUser, updateNoteForUser } from '@/lib/notes/index.js'
-import { chunkArray, delay, ellipseString, getMarkdownFriendlyTimestamp } from '@/utilities/index.js'
+import { chunkArray, ellipseString, getMarkdownFriendlyTimestamp } from '@/utilities/index.js'
 
 /* -------------------------------- Functions ------------------------------- */
 
@@ -72,23 +73,12 @@ async function manageNotesForSubCommandHandler(
 
     const user = interaction.options.getUser('user', true);
 
-    const bot_message = await interaction.editReply({
-        embeds: [
-            CustomEmbed.from({
-                description: 'Loading user notes...',
-            }),
-        ],
-    });
-
-    /* create a small user-experience delay */
-    await delay(500);
-
     const user_notes = await lookupNotesForUser({
         discordId: user.id,
     })
 
     if (user_notes.length === 0) {
-        await bot_message.edit({
+        await interaction.editReply({
             embeds: [
                 CustomEmbed.from({
                     color: CustomEmbed.Color.Yellow,
@@ -105,110 +95,27 @@ async function manageNotesForSubCommandHandler(
     }
 
     const sorted_user_notes = user_notes.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    const user_notes_chunks = chunkArray(sorted_user_notes, 5);
 
-    if (user_notes_chunks.length > 1) {
-        await bot_message.edit({
-            components: [
-                {
-                    type: Discord.ComponentType.ActionRow,
-                    components: [
-                        {
-                            type: Discord.ComponentType.Button,
-                            style: Discord.ButtonStyle.Secondary,
-                            custom_id: 'previous',
-                            label: 'Previous',
-                        }, {
-                            type: Discord.ComponentType.Button,
-                            style: Discord.ButtonStyle.Secondary,
-                            custom_id: 'next',
-                            label: 'Next',
-                        }, {
-                            type: Discord.ComponentType.Button,
-                            style: Discord.ButtonStyle.Danger,
-                            custom_id: 'stop',
-                            label: 'Stop',
-                        },
-                    ],
-                },
-            ],
-        });
-    }
-
-    let page_index = 0;
-
-    async function editEmbedWithNextUserNotesChunk() {
-        const user_notes_chunk = user_notes_chunks[page_index];
-
-        await bot_message.edit({
-            embeds: [
-                CustomEmbed.from({
-                    author: {
-                        icon_url: `${interaction.client.user.displayAvatarURL({ forceStatic: false })}`,
-                        name: 'Inertia Lighting | User Notes',
-                    },
-                    description: user_notes_chunk.map(user_note =>
-                        [
-                            `**Id** \`${user_note.id}\``,
-                            `**Staff** ${Discord.userMention(user_note.staffUser.discordId)}`,
-                            `**Member** ${Discord.userMention(user_note.notedUser.discordId)}`,
-                            `**Date** <t:${getMarkdownFriendlyTimestamp(user_note.createdAt.getTime())}:f>`,
-                            '**Content**',
-                            '```',
-                            `${ellipseString(Discord.escapeMarkdown(user_note.note), 250)}`,
-                            '```',
-                        ].join('\n')
-                    ).join('\n'),
-                }),
-            ],
-        }).catch(console.warn);
-    }
-
-    await editEmbedWithNextUserNotesChunk();
-
-    const message_button_collector_filter = (
-        button_interaction: Discord.MessageComponentInteraction,
-    ) => button_interaction.user.id === interaction.user.id;
-
-    const message_button_collector = bot_message.createMessageComponentCollector({
-        filter: message_button_collector_filter,
-        time: 5 * 60_000, // 5 minutes
-    });
-
-    message_button_collector.on('collect', async (button_interaction) => {
-        message_button_collector.resetTimer();
-
-        switch (button_interaction.customId) {
-            case 'previous': {
-                page_index = page_index > 0 ? page_index - 1 : user_notes_chunks.length - 1;
-
-                break;
-            }
-            case 'next': {
-                page_index = page_index < user_notes_chunks.length - 1 ? page_index + 1 : 0;
-
-                break;
-            }
-            case 'stop': {
-                message_button_collector.stop();
-
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-
-        await button_interaction.deferUpdate();
-
-        if (message_button_collector.ended) return;
-
-        await editEmbedWithNextUserNotesChunk();
-    });
-
-    message_button_collector.on('end', async () => {
-        await bot_message.delete().catch(console.warn);
-    });
+    await replyWithPages(interaction, chunkArray(sorted_user_notes, 5).map((user_notes_chunk) =>
+        CustomEmbed.from({
+            author: {
+                icon_url: `${interaction.client.user.displayAvatarURL({ forceStatic: false })}`,
+                name: 'Inertia Lighting | User Notes',
+            },
+            description: user_notes_chunk.map(user_note =>
+                [
+                    `**Id** \`${user_note.id}\``,
+                    `**Staff** ${Discord.userMention(user_note.staffUser.discordId)}`,
+                    `**Member** ${Discord.userMention(user_note.notedUser.discordId)}`,
+                    `**Date** <t:${getMarkdownFriendlyTimestamp(user_note.createdAt.getTime())}:f>`,
+                    '**Content**',
+                    '```',
+                    `${ellipseString(Discord.escapeMarkdown(user_note.note), 250)}`,
+                    '```',
+                ].join('\n')
+            ).join('\n'),
+        })
+    ));
 }
 
 async function manageNotesAddSubCommandHandler(
@@ -541,7 +448,7 @@ export default new CustomInteraction({
         if (!interaction.inCachedGuild()) return;
         if (!interaction.channel) return;
 
-        await interaction.deferReply();
+        await interaction.deferReply({ flags: ['Ephemeral'] });
 
         const subcommand_name = interaction.options.getSubcommand(true);
 

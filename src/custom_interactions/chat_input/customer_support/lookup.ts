@@ -48,7 +48,7 @@ export default new CustomInteraction({
           {
             name: 'ephemeral',
             type: Discord.ApplicationCommandOptionType.Boolean,
-            description: 'Whether or not to respond with an ephemeral message.',
+            description: 'Whether only you can see the reply, defaults to true.',
             required: false,
           },
         ],
@@ -78,7 +78,7 @@ export default new CustomInteraction({
           {
             name: 'ephemeral',
             type: Discord.ApplicationCommandOptionType.Boolean,
-            description: 'Whether or not to respond with an ephemeral message.',
+            description: 'Whether only you can see the reply, defaults to true.',
             required: false,
           },
         ],
@@ -97,7 +97,7 @@ export default new CustomInteraction({
 
     const subcommand_name = interaction.options.getSubcommand(true);
     const selection = interaction.options.getString('properties', false) as 'general' | 'transactions' | 'transfers' | 'punishments'
-    const respond_as_ephemeral: boolean = interaction.options.getBoolean('ephemeral', false) ?? false; // default to false
+    const respond_as_ephemeral: boolean = interaction.options.getBoolean('ephemeral', false) ?? true; // default to true
 
     await interaction.deferReply({ flags: respond_as_ephemeral ? ['Ephemeral'] : [] });
 

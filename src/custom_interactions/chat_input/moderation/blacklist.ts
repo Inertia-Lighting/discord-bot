@@ -9,8 +9,11 @@ import * as Discord from 'discord.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
 import { addUserToBlacklistedUsersDatabase, findUserInBlacklistedUsersDatabase, removeUserFromBlacklistedUsersDatabase } from '@/lib/blacklist/index.js'
+import { createNoteForUser } from '@/lib/notes/index.js'
 import prisma from '@/lib/prisma_client.js'
-import { getMarkdownFriendlyTimestamp } from '@/utilities/index.js'
+import config from '@/utilities/bot_config.js'
+import { ellipseString, getMarkdownFriendlyTimestamp } from '@/utilities/index.js'
+import { sendToLoggingChannel } from '@/utilities/logging.js'
 
 /* -------------------------------- Functions ------------------------------- */
 
@@ -132,6 +135,18 @@ async function blacklistAddSubcommand(
         return;
     }
 
+    await sendToLoggingChannel(interaction.client, config.logging_channel_id, CustomEmbed.from({
+        color: CustomEmbed.Color.Red,
+        title: 'Inertia Lighting | User Blacklist System',
+        description: `${interaction.user} added ${Discord.userMention(db_user.discordId)} (${db_user.discordId}) to the blacklist.`,
+        fields: [
+            {
+                name: 'Reason',
+                value: ellipseString(Discord.escapeMarkdown(reason), 1024),
+            },
+        ],
+    }));
+
     await interaction.editReply({
         embeds: [
             CustomEmbed.from({
@@ -151,6 +166,7 @@ async function blacklistAddSubcommand(
 async function blacklistRemoveSubcommand(
     interaction: Discord.CommandInteraction,
     user_id_to_remove: Discord.Snowflake,
+    reason: string,
 ): Promise<void> {
     if (!interaction.inCachedGuild()) return; // if the interaction did not originate from a cached guild, ignore it
 
@@ -194,8 +210,8 @@ async function blacklistRemoveSubcommand(
         return;
     }
 
-    const is_user_already_blacklisted = await findUserInBlacklistedUsersDatabase('discord', user_id_to_remove);
-    if (!is_user_already_blacklisted) {
+    const db_user_blacklist_data = await findUserInBlacklistedUsersDatabase('discord', user_id_to_remove);
+    if (!db_user_blacklist_data) {
         await interaction.editReply({
             embeds: [
                 CustomEmbed.from({
@@ -229,6 +245,28 @@ async function blacklistRemoveSubcommand(
 
         return;
     }
+
+    /* the blacklist itself is gone now, so keep a note of why it was removed */
+    await createNoteForUser(db_user, {
+        note: `[SYSTEM]: Removed from the blacklist. Reason: ${reason} (was blacklisted for: ${db_user_blacklist_data.punishmentReason})`,
+        staffId: interaction.user.id,
+    });
+
+    await sendToLoggingChannel(interaction.client, config.logging_channel_id, CustomEmbed.from({
+        color: CustomEmbed.Color.Green,
+        title: 'Inertia Lighting | User Blacklist System',
+        description: `${interaction.user} removed ${Discord.userMention(db_user.discordId)} (${db_user.discordId}) from the blacklist.`,
+        fields: [
+            {
+                name: 'Reason',
+                value: ellipseString(Discord.escapeMarkdown(reason), 1024),
+            },
+            {
+                name: 'Was blacklisted for',
+                value: ellipseString(Discord.escapeMarkdown(db_user_blacklist_data.punishmentReason), 1024),
+            },
+        ],
+    }));
 
     await interaction.editReply({
         embeds: [
@@ -394,8 +432,9 @@ export default new CustomInteraction({
                 /* `/blacklist remove` */
 
                 const user_id_to_remove = interaction.options.getUser('user', true).id;
+                const reason = interaction.options.getString('reason', true);
 
-                await blacklistRemoveSubcommand(interaction, user_id_to_remove);
+                await blacklistRemoveSubcommand(interaction, user_id_to_remove, reason);
 
                 break;
             }

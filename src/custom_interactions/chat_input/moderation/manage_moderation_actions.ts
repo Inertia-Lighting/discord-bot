@@ -8,6 +8,7 @@ import * as Discord from 'discord.js'
 
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { listModerationActions, ModerationActionLookupMode, purgeModerationActions, removeModerationAction, updateModerationAction } from '@/lib/moderation/index.js'
+import { fetchPermissions } from '@/utilities/permissions.js'
 
 /* ------------------------------- Definition ------------------------------- */
 
@@ -85,7 +86,7 @@ export default new CustomInteraction({
             }, {
                 name: 'remove',
                 type: Discord.ApplicationCommandOptionType.Subcommand,
-                description: 'Removes a moderation action from the database.',
+                description: 'Removes a moderation action from the database (only for admins and above).',
                 options: [
                     {
                         name: 'moderation_action_id',
@@ -99,7 +100,7 @@ export default new CustomInteraction({
             }, {
                 name: 'purge',
                 type: Discord.ApplicationCommandOptionType.Subcommand,
-                description: 'Removes all moderation actions for a specified user.',
+                description: 'Removes all moderation actions for a user, except blacklists (only for admins and above).',
                 options: [
                     {
                         name: 'user',
@@ -123,6 +124,14 @@ export default new CustomInteraction({
         await interaction.deferReply({ flags: ['Ephemeral'] });
 
         const subcommand_name = interaction.options.getSubcommand(true);
+
+        if (['remove', 'purge'].includes(subcommand_name) && fetchPermissions(interaction.member) < PermissionLevel.Admins) {
+            await interaction.editReply({
+                content: 'Only Admins and above can remove moderation actions.',
+            });
+
+            return;
+        }
 
         switch (subcommand_name) {
             case 'list': {

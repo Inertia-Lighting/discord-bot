@@ -10,16 +10,6 @@ import { QSTopic } from '@/types/index.js'
 
 export const topics: QSTopic[] = [
   {
-    id: 'identity_tokens',
-    title: 'What are Identity Tokens?',
-    searchable_queries: [
-      'identity tokens',
-      'how can I get a new identify token',
-      'how do get an identity token?'
-    ],
-    support_contents: 'We don\'t use identity tokens anymore, please just ignore identity tokens anytime that you see it.'
-  },
-  {
     id: 'roblox_studio_output',
     title: 'How do I enable Roblox Output (in-studio)?',
     searchable_queries: [
@@ -152,7 +142,7 @@ export const topics: QSTopic[] = [
       'Hi, how do you become staff?',
       'how become staff?'
     ],
-    support_contents: 'Staff applications are available [here](https://inertia.lighting/staff/applications).'
+    support_contents: 'We don\'t have a staff applications page at the moment. If we are looking for new staff, we will announce it in this Discord server.'
   },
   {
     id: 'product_transfers',
@@ -160,7 +150,7 @@ export const topics: QSTopic[] = [
     searchable_queries: [
       'product transfers'
     ],
-    support_contents: 'Yes, once you transfer your product(s), you will not be able to use those product(s) until you re-purchase them.\nOpen a Product Transfers support ticket to start a transfer!'
+    support_contents: 'Yes, once you transfer your product(s), you will not be able to use those product(s) until you re-purchase them.\nRun `/self_transfer` to give a product to another user, or open a Product Transfers support ticket if you need help. Each product can only be transferred once.'
   },
   {
     id: 'enable_http_requests',
@@ -170,7 +160,7 @@ export const topics: QSTopic[] = [
       'enable http requests',
       'enabling http requests'
     ],
-    support_contents: 'Open the "Game Settings" menu in Roblox Studio, click on the "Security" tab, enable "HTTP requests", then save changes.'
+    support_contents: 'In Roblox Studio, go to "File" > "Experience Settings" > "Security", enable "Allow HTTP Requests", then save changes.'
   },
   {
     id: 'too_many_http_requests',
@@ -179,7 +169,7 @@ export const topics: QSTopic[] = [
       'too many http requests',
       'number of requests exceeded limit'
     ],
-    support_contents: 'Roblox\'s current limitation for HTTP requests is 20 requests per minute.\nTo work around this, you need to find the script(s) that are making too many requests, then remove those script(s).'
+    support_contents: 'Roblox allows 500 HTTP requests per minute for each game server.\nTo work around this, you need to find the script(s) that are making too many requests, then remove those script(s).'
   },
   {
     id: 'product_downloads',
@@ -230,10 +220,9 @@ export const topics: QSTopic[] = [
     title: 'How do I enable Studio Access to API Services in my game?',
     searchable_queries: [
       'studio access to api services',
-      'studio access to api services',
       'enabling studio access to api services'
     ],
-    support_contents: 'Open the "Game Settings" menu in Roblox Studio, click on the "Security" tab, enable "Enable Studio Access to API Services", then save changes.'
+    support_contents: 'In Roblox Studio, go to "File" > "Experience Settings" > "Security", enable "Enable Studio Access to API Services", then save changes.'
   },
   {
     id: 'product_testing',
@@ -256,7 +245,7 @@ export const topics: QSTopic[] = [
       'where can I try out the products?',
       'where can I try out the lights?'
     ],
-    support_contents: 'No, because it would effectively give you our products for free. We provide a testing center for this purpose: [Our Demo Game](https://demo.inertia.lighting/)'
+    support_contents: 'You can try out our products in [our demo game](https://demo.inertia.lighting/). We can\'t give you a copy to test, because that would effectively give you our products for free.'
   },
   {
     id: 'better_graphics',
@@ -268,7 +257,7 @@ export const topics: QSTopic[] = [
       'The lights don\'t look good in game.',
       'How do I get shadows to work?'
     ],
-    support_contents: '**There are a few ways that you can make your lights look better:**\n- Enable "Future Lighting"\n- Increase your "Graphics Quality"\n- Use a computer with a dedicated GPU\n- Don\'t use a mobile device\n\n**How do I enable Future Lighting?**\n1. Open your game in Roblox Studio.\n2. In the Explorer panel, click on "Lighting".\n3. In the Properties panel, click on "Technology".\n4. Select "Future".'
+    support_contents: '**There are a few ways that you can make your lights look better:**\n- Use the "Realistic" lighting style\n- Increase your "Graphics Quality"\n- Use a computer with a dedicated GPU\n- Don\'t use a mobile device\n\n**How do I use the Realistic lighting style?**\n1. Open your game in Roblox Studio.\n2. In the Explorer panel, click on "Lighting".\n3. In the Properties panel, set "LightingStyle" to "Realistic".\n4. Also enable "PrioritizeLightingQuality".'
   },
   {
     id: 'inertia_plus',

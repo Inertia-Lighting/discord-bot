@@ -32,25 +32,21 @@ export default new CustomInteraction({
         await interaction.deferReply({ flags: ['Ephemeral'] });
 
         const highest_access_level_for_user = fetchPermissions(interaction.member);
-        const chat_input_custom_interactions = CustomInteractionsManager.cached_interactions.filter(
+        const command_lines = CustomInteractionsManager.cached_interactions.filter(
             (custom_interaction) =>
                 custom_interaction.type === Discord.InteractionType.ApplicationCommand &&
-                'type' in custom_interaction.data &&
-                custom_interaction.data.type === Discord.ApplicationCommandType.ChatInput &&
                 custom_interaction.metadata.required_access_level <= highest_access_level_for_user
-        );
+        ).map((custom_interaction) => {
+            const { data } = custom_interaction;
+
+            return 'description' in data ? `**/${data.name}** - ${data.description}` : undefined; // context menus don't have a description
+        }).filter((line) => line !== undefined).sort();
 
         await interaction.editReply({
             embeds: [
                 CustomEmbed.from({
                     title: 'Commands List',
-                    description: [
-                        '```',
-                        ...chat_input_custom_interactions.map(
-                            (custom_interaction) => `/${custom_interaction.data.name}`
-                        ),
-                        '```',
-                    ].join('\n'),
+                    description: command_lines.join('\n').slice(0, 4096), // the maximum length that discord allows
                 }),
             ],
         });
