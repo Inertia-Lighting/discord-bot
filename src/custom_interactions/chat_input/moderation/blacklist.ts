@@ -258,7 +258,7 @@ async function blacklistLookupSubcommand(
         return;
     }
 
-    const discord_friendly_timestamp = getMarkdownFriendlyTimestamp(db_user_blacklist_data.createdAt.getUTCMilliseconds());
+    const discord_friendly_timestamp = getMarkdownFriendlyTimestamp(db_user_blacklist_data.createdAt.getTime());
 
     await interaction.editReply({
         embeds: [

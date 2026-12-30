@@ -51,9 +51,9 @@ async function manageNotesLookupSubCommandHandler(
                 },
                 description: [
                     `**Id** \`${user_note.id}\``,
-                    `**Staff** ${Discord.userMention(user_note.staffUserId)}`,
-                    `**Member** ${Discord.userMention(user_note.notedUserId)}`,
-                    `**Date** <t:${getMarkdownFriendlyTimestamp(user_note.createdAt.getUTCMilliseconds())}:f>`,
+                    `**Staff** ${Discord.userMention(user_note.staffUser.discordId)}`,
+                    `**Member** ${Discord.userMention(user_note.notedUser.discordId)}`,
+                    `**Date** <t:${getMarkdownFriendlyTimestamp(user_note.createdAt.getTime())}:f>`,
                     '**Content**',
                     '```',
                     `${ellipseString(Discord.escapeMarkdown(user_note.note), 512)}`,
@@ -104,7 +104,7 @@ async function manageNotesForSubCommandHandler(
         return;
     }
 
-    const sorted_user_notes = user_notes.sort((a, b) => b.createdAt.getUTCMilliseconds() - a.createdAt.getUTCMilliseconds());
+    const sorted_user_notes = user_notes.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     const user_notes_chunks = chunkArray(sorted_user_notes, 5);
 
     if (user_notes_chunks.length > 1) {
@@ -152,7 +152,7 @@ async function manageNotesForSubCommandHandler(
                             `**Id** \`${user_note.id}\``,
                             `**Staff** ${Discord.userMention(user_note.staffUser.discordId)}`,
                             `**Member** ${Discord.userMention(user_note.notedUser.discordId)}`,
-                            `**Date** <t:${`${getMarkdownFriendlyTimestamp(user_note.createdAt.getUTCMilliseconds())}`.slice(0, -3)}:f>`,
+                            `**Date** <t:${getMarkdownFriendlyTimestamp(user_note.createdAt.getTime())}:f>`,
                             '**Content**',
                             '```',
                             `${ellipseString(Discord.escapeMarkdown(user_note.note), 250)}`,
@@ -180,12 +180,12 @@ async function manageNotesForSubCommandHandler(
 
         switch (button_interaction.customId) {
             case 'previous': {
-                page_index = page_index < user_notes_chunks.length - 1 ? page_index + 1 : 0;
+                page_index = page_index > 0 ? page_index - 1 : user_notes_chunks.length - 1;
 
                 break;
             }
             case 'next': {
-                page_index = page_index > 0 ? page_index - 1 : user_notes_chunks.length - 1;
+                page_index = page_index < user_notes_chunks.length - 1 ? page_index + 1 : 0;
 
                 break;
             }
