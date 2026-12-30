@@ -52,6 +52,7 @@ type CustomInteractionHandler = (discord_client: Discord.Client<true>, interacti
 const staff_permissions = [
     'ModerateMembers',
     'ManageMessages',
+    'BypassSlowmode',
     'KickMembers',
     'BanMembers',
     'ManageNicknames',
