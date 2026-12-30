@@ -4,7 +4,7 @@
 
 /* ------------------------------- Definition ------------------------------- */
 
-enum ModerationActionLookupMode {
+export enum ModerationActionLookupMode {
     All = 'all',
     DiscordUser = 'member',
     StaffMember = 'staff',

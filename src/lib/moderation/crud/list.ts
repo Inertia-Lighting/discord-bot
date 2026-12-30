@@ -8,6 +8,7 @@ import * as Discord from 'discord.js'
 import moment from 'moment-timezone'
 
 import { CustomEmbed } from '@/common/message.js'
+import { ModerationActionLookupMode } from '@/lib/moderation/types.js'
 import { Prisma } from '@/lib/prisma/client.js'
 import prisma from '@/lib/prisma_client.js'
 import { chunkArray, delay, ellipseString } from '@/utilities/index.js'
@@ -89,12 +90,15 @@ export async function listModerationActions(
         include: {
             punishedUser: true,
             staffUser: true
+        },
+        omit: {
+            id: false // hidden by default, but needed to look up, update or remove an action
         }
     })
 
     /* check if the member has any records */
     if (punishments.length === 0) {
-        await bot_message.edit({
+        await interaction.editReply({
             embeds: [
                 CustomEmbed.from({
                     color: CustomEmbed.Color.Yellow,
@@ -110,7 +114,7 @@ export async function listModerationActions(
         return;
     }
 
-    await bot_message.edit({
+    await interaction.editReply({
         components: [
             {
                 type: Discord.ComponentType.ActionRow,
@@ -137,7 +141,7 @@ export async function listModerationActions(
     });
 
     /* sort the moderation actions by epoch (newest -> oldest) */
-    const sorted_moderation_actions = punishments.sort((a, b) => b.createdAt.getUTCMilliseconds() - a.createdAt.getUTCMilliseconds());
+    const sorted_moderation_actions = punishments.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
     /* split the moderation actions into a 2-dimensional array of chunks */
     const moderation_actions_chunks = chunkArray(sorted_moderation_actions, 5);
@@ -145,10 +149,13 @@ export async function listModerationActions(
     /* send a carousel containing 10 moderation actions per page */
     let page_index = 0;
 
+    /* the reply is ephemeral, so it can only be changed through the most recent interaction */
+    let latest_interaction: Discord.ChatInputCommandInteraction | Discord.MessageComponentInteraction = interaction;
+
     async function editEmbedWithNextModerationActionsChunk() {
         const moderation_actions_chunk = moderation_actions_chunks[page_index];
 
-        await bot_message.edit({
+        await latest_interaction.editReply({
             embeds: [
                 CustomEmbed.from({
                     author: {
@@ -160,7 +167,7 @@ export async function listModerationActions(
                             `**Id** \`${moderation_action.id}\``,
                             `**Staff** ${Discord.userMention(moderation_action.staffUser.discordId)}`,
                             `**Member** ${Discord.userMention(moderation_action.punishedUser.discordId)}`,
-                            `**Date** \`${moment(moderation_action.createdAt.getUTCMilliseconds()).tz(process.env.TZ ?? 'America/New_York').format('YYYY[-]MM[-]DD | hh:mm A | [GMT]ZZ')}\``,
+                            `**Date** \`${moment(moderation_action.createdAt).tz(process.env.TZ ?? 'America/New_York').format('YYYY[-]MM[-]DD | hh:mm A | [GMT]ZZ')}\``,
                             `**Type** \`${moderation_action.punishmentType}\``,
                             '**Reason**',
                             '```',
@@ -186,14 +193,17 @@ export async function listModerationActions(
     message_button_collector.on('collect', async (button_interaction) => {
         message_button_collector.resetTimer();
 
+        await button_interaction.deferUpdate();
+        latest_interaction = button_interaction;
+
         switch (button_interaction.customId) {
             case 'previous': {
-                page_index = page_index < moderation_actions_chunks.length - 1 ? page_index + 1 : 0;
+                page_index = page_index > 0 ? page_index - 1 : moderation_actions_chunks.length - 1;
                 break;
             }
 
             case 'next': {
-                page_index = page_index > 0 ? page_index - 1 : moderation_actions_chunks.length - 1;
+                page_index = page_index < moderation_actions_chunks.length - 1 ? page_index + 1 : 0;
                 break;
             }
 
@@ -207,15 +217,13 @@ export async function listModerationActions(
             }
         }
 
-        await button_interaction.deferUpdate();
-
         if (message_button_collector.ended) return;
 
         await editEmbedWithNextModerationActionsChunk();
     });
 
     message_button_collector.on('end', async () => {
-        await bot_message.delete().catch(console.warn);
+        await latest_interaction.deleteReply().catch(console.warn);
     });
 
     return; // complete async
