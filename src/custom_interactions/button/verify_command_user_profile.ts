@@ -25,9 +25,6 @@ export default new CustomInteraction({
 
         await interaction.deferReply({ flags: ['Ephemeral'] });
 
-        const original_interaction_user_id = interaction.message.interaction?.user.id;
-        const user_id = original_interaction_user_id ?? interaction.user.id;
-
-        await userProfileHandler(interaction, user_id);
+        await userProfileHandler(interaction, interaction.user.id);
     },
 });

@@ -6,7 +6,7 @@
 
 import * as Discord from 'discord.js'
 
-import { addModerationActionToDatabase } from '@/common/handlers/index.js'
+import { recordModerationAction } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 
 /* ------------------------------- Definition ------------------------------- */
@@ -36,7 +36,7 @@ export default new CustomInteraction({
                         value: 15 * 60_000,
                     }, {
                         name: '30 Minutes',
-                        value: 10 * 60_000,
+                        value: 30 * 60_000,
                     }, {
                         name: '1 Hour',
                         value: 60 * 60_000,
@@ -172,26 +172,11 @@ export default new CustomInteraction({
         /* message the member in the server */
         await interaction.editReply(moderation_message_options).catch(console.warn);
 
-        /* log to the database */
-        // await addModerationActionToDatabase({
-        //     discord_user_id: member_to_timeout.id,
-        // }, {
-        //     type: 'TIMEOUT',
-        //     epoch: Date.now(),
-        //     reason: `${reason} (duration: ${duration / 60_000} minutes)`,
-        //     staff_member_id: staff_member.id,
-        // });
-                const timeoutDate = new Date();
-        timeoutDate.setTime(timeoutDate.getTime() + duration);
-
-        await addModerationActionToDatabase(
-            member_to_timeout.id,
-            interaction.user.id,
-            {
-            duration: timeoutDate.toISOString(),
-            punishmentType: 'timeout',
-            punishmentReason: `${reason} (duration: ${duration / 60_000} minutes)`,
-            }
-        )
+        await recordModerationAction(interaction, {
+            type: 'timeout',
+            user: member_to_timeout.user,
+            reason: `${reason} (duration: ${duration / 60_000} minutes)`,
+            expires_at: new Date(Date.now() + duration),
+        });
     },
 });

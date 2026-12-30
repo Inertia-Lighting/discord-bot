@@ -8,6 +8,7 @@ import * as Discord from 'discord.js'
 
 import { userProfileHandler } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
+import { fetchPermissions } from '@/utilities/permissions.js'
 
 /* ------------------------------- Definition ------------------------------- */
 
@@ -21,12 +22,12 @@ export default new CustomInteraction({
             {
                 name: 'user',
                 type: Discord.ApplicationCommandOptionType.User,
-                description: 'The user to fetch the profile of, defaults to yourself.',
+                description: 'The user to fetch the profile of, defaults to yourself (only staff can see others).',
                 required: false,
             }, {
                 name: 'ephemeral',
                 type: Discord.ApplicationCommandOptionType.Boolean,
-                description: 'Whether or not to respond with an ephemeral message.',
+                description: 'Whether only you can see the reply, defaults to true.',
                 required: false,
             },
         ],
@@ -40,11 +41,19 @@ export default new CustomInteraction({
         if (!interaction.inCachedGuild()) return;
         if (!interaction.channel) return;
 
-        const respond_as_ephemeral: boolean = interaction.options.getBoolean('ephemeral', false) ?? false; // default to false
+        const respond_as_ephemeral: boolean = interaction.options.getBoolean('ephemeral', false) ?? true; // default to true
 
         await interaction.deferReply({ flags: respond_as_ephemeral ? ['Ephemeral'] : [] });
 
         const user = interaction.options.getUser('user', false) ?? interaction.user;
+
+        if (user.id !== interaction.user.id && fetchPermissions(interaction.member) < PermissionLevel.Staff) {
+            await interaction.editReply({
+                content: 'You can only see your own profile.',
+            });
+
+            return;
+        }
 
         await userProfileHandler(interaction, user.id);
     },

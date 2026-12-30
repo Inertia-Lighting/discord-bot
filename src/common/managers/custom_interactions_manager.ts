@@ -24,6 +24,7 @@ import * as Discord from 'discord.js'
 
 import { CustomEmbed } from '@/common/message.js'
 import { DistributiveOmit } from '@/types/index.js'
+import config, { staff_roles } from '@/utilities/bot_config.js'
 import { delay, findJSFiles } from '@/utilities/index.js'
 import { fetchPermissions, isDeveloper } from '@/utilities/permissions.js'
 
@@ -44,6 +45,52 @@ type CustomInteractionMetadata = {
 };
 
 type CustomInteractionHandler = (discord_client: Discord.Client<true>, interaction: Discord.Interaction) => Promise<void>;
+
+/**
+ * Permissions that only staff should have, used to hide staff commands from everybody else.
+ */
+const staff_permissions = [
+    'ModerateMembers',
+    'ManageMessages',
+    'BypassSlowmode',
+    'KickMembers',
+    'BanMembers',
+    'ManageNicknames',
+    'MuteMembers',
+    'MoveMembers',
+    'ManageThreads',
+    'ManageRoles',
+    'ManageChannels',
+    'ViewAuditLog',
+] as const satisfies Discord.PermissionsString[];
+
+/* -------------------------------- Functions ------------------------------- */
+
+/**
+ * Finds a permission that every staff role has that may use a command, but that not everybody has.
+ * Discord hides the command from members without that permission. This is only for a tidy command
+ * list, the bot always checks the access level itself when a command is used.
+ * @returns undefined if there is no such permission, the command has to stay visible then
+ */
+function findPermissionToHideCommand(
+    client: Discord.Client<true>,
+    required_access_level: number,
+): Discord.PermissionsString | undefined {
+    const guild = client.guilds.cache.get(config.guild_id);
+    if (!guild) return undefined;
+
+    const permitted_roles = staff_roles.filter(
+        (staff_role) => staff_role.access_level >= required_access_level
+    ).map(
+        (staff_role) => guild.roles.cache.get(`${staff_role.id}`)
+    ).filter((role) => role !== undefined);
+    if (permitted_roles.length < 1) return undefined;
+
+    return staff_permissions.find((permission) =>
+        !guild.roles.everyone.permissions.has(permission) &&
+        permitted_roles.every((role) => role.permissions.has(permission))
+    );
+}
 
 /* ------------------------------- Definition ------------------------------- */
 
@@ -225,9 +272,16 @@ export class CustomInteractionsManager {
         for (const client_interaction of CustomInteractionsManager.cached_interactions.values()) {
             if (client_interaction.type !== Discord.InteractionType.ApplicationCommand) continue;
 
-            console.info(`Syncing command: ${client_interaction.identifier}`);
+            const { required_access_level } = client_interaction.metadata;
+            const is_staff_command = required_access_level > CustomInteractionAccessLevel.Public;
+            const hiding_permission = is_staff_command ? findPermissionToHideCommand(client, required_access_level) : undefined;
 
-            commands.push(client_interaction.data as Discord.ApplicationCommandDataResolvable);
+            console.info(`Syncing command: ${client_interaction.identifier}${is_staff_command ? ` (${hiding_permission ? `only shown with ${hiding_permission}` : 'staff command, but visible to everybody'})` : ''}`);
+
+            commands.push({
+                ...client_interaction.data,
+                defaultMemberPermissions: hiding_permission ?? null,
+            } as Discord.ApplicationCommandDataResolvable);
         }
         try {
             console.info(`Registering ${commands.length} interactions`);
