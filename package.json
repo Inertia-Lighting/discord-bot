@@ -37,7 +37,6 @@
     "discord.js": "14.28.1",
     "dotenv": "18.0.10",
     "got": "^16.2.0",
-    "lowdb": "^7.0.1",
     "module-alias": "2.3.5",
     "moment-timezone": "0.6.6",
     "oxfmt": "^0.80.0",

@@ -8,6 +8,7 @@ import * as Discord from 'discord.js'
 
 import { automatedQuickSupportHandler } from '@/common/handlers/index.js'
 import { removeMessageTypedInIntake } from '@/suggestions/intake_guard.js'
+import { recordTicketMessage } from '@/support_system/core/reminder-service.js'
 import config from '@/utilities/bot_config.js'
 
 /* ------------------------------- Definition ------------------------------- */
@@ -39,6 +40,9 @@ export default {
 
             return;
         }
+
+        /* keep track of who has to answer next in a ticket */
+        recordTicketMessage(message).catch(console.trace);
 
         /* respond to mentions of this bot */
         if (

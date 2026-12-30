@@ -6,12 +6,13 @@
 
 import * as Discord from 'discord.js'
 
+import { checkRecoveryVerification, recovery_check_button_id } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 
 /* ------------------------------- Definition ------------------------------- */
 
 export default new CustomInteraction({
-    identifier: 'i_fd_up_cancel',
+    identifier: recovery_check_button_id,
     type: Discord.InteractionType.MessageComponent,
     data: undefined,
     metadata: {
@@ -21,10 +22,7 @@ export default new CustomInteraction({
     handler: async (discord_client, interaction) => {
         if (!interaction.isButton()) return;
         if (!interaction.inCachedGuild()) return;
-        if (!interaction.channel) return;
 
-        if(interaction.message.deletable) {
-            await interaction.message.delete()
-        }
+        await checkRecoveryVerification(interaction);
     },
 });

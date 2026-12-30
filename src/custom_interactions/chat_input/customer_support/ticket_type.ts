@@ -8,6 +8,7 @@ import * as Discord from 'discord.js'
 
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { loadSupportSystemConfig } from '@/support_system/config/index.js'
+import { getTicketBaseName } from '@/support_system/core/ticket-channel.js'
 import { supportSystemManager } from '@/support_system/index.js'
 import { SupportCategoryId } from '@/support_system/types/index.js'
 
@@ -92,19 +93,7 @@ export default new CustomInteraction({
 
         // Validate channel name format (should be like "ISSUES-123456789" or "🟢-ISSUES-123456789")
         
-        // Handle priority emoji prefix - check if the channel name starts with an emoji
-        const priorityEmojis = ['🟢', '🟡', '🔴', '⏸️'];
-        let nameWithoutEmoji = support_channel.name;
-        for (const emoji of priorityEmojis) {
-            if (support_channel.name.startsWith(emoji + '-')) {
-                nameWithoutEmoji = support_channel.name.substring(emoji.length + 1);
-                break;
-            }
-        }
-        
-        // Now split the name without emoji
-        const channelNameParts = nameWithoutEmoji.split('-');
-        
+        const channelNameParts = getTicketBaseName(support_channel.name).split('-');
         if (channelNameParts.length < 2) {
             await interaction.editReply({
                 content: 'Invalid ticket channel format. This does not appear to be a support ticket.',
@@ -113,10 +102,10 @@ export default new CustomInteraction({
         }
 
         try {
-            await supportSystemManager.changeTicketType(support_channel, newType, interaction.member);
+            const renamed = await supportSystemManager.changeTicketType(support_channel, newType, interaction.member);
             
             await interaction.editReply({
-                content: `✅ Successfully changed ticket type to **${newType}**.`,
+                content: `✅ Successfully changed ticket type to **${newType}**.${renamed ? '' : ' Discord will rename the channel in a few minutes.'}`,
             });
         } catch (error) {
             console.error('Error changing ticket type:', error);

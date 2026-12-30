@@ -6,7 +6,7 @@
 
 import * as Discord from 'discord.js'
 
-import { generateVerificationCode } from '@/common/handlers/index.js'
+import { startRecoveryVerification } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
 import config from '@/utilities/bot_config.js'
@@ -22,8 +22,9 @@ export default new CustomInteraction({
         options: [
             {
                 name: 'user_id',
-                type: Discord.ApplicationCommandOptionType.Number,
+                type: Discord.ApplicationCommandOptionType.Integer,
                 description: 'The Roblox Id of the member you would like to recover.',
+                minValue: 1,
                 required: true,
             },
         ],
@@ -53,7 +54,7 @@ export default new CustomInteraction({
 
             return;
         }
-        const user_id = interaction.options.getNumber('user_id', true);
-        generateVerificationCode(user_id.toString(), interaction);
+        const user_id = interaction.options.getInteger('user_id', true);
+        await startRecoveryVerification(interaction, user_id.toString());
     },
 });

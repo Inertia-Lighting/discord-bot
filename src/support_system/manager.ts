@@ -16,6 +16,7 @@ import { ProductTransfersConfig, ProductTransfersHandler } from './categories/tr
 import { loadSupportSystemConfig } from './config/index.js'
 import { TicketPriorityServiceImpl } from './core/priority-service.js'
 import { SupportCategoryRegistryImpl } from './core/registry.js'
+import { editTicketChannel, getTicketBaseName } from './core/ticket-channel.js'
 import { SupportTicketServiceImpl } from './core/ticket-service.js'
 import { 
     SupportCategoryConfig,
@@ -176,13 +177,14 @@ export class SupportSystemManager {
     }
 
     /**
-     * Changes the type of an existing support ticket
+     * Changes the type of an existing support ticket.
+     * Returns `false` when discord will only rename the channel later.
      */
     async changeTicketType(
         channel: Discord.TextChannel,
         newCategoryId: SupportCategoryId,
         changedBy: Discord.GuildMember
-    ): Promise<void> {
+    ): Promise<boolean> {
         // Validate that the new category exists and is enabled
         const newConfig = this.registry.getConfig(newCategoryId);
         if (!newConfig || !newConfig.isEnabled) {
@@ -190,20 +192,7 @@ export class SupportSystemManager {
         }
 
         // Extract current ticket information from channel name
-        let channelNameParts = channel.name.split('-');
-        
-        // Handle priority emoji prefix - remove it first
-        const priorityEmojis = ['🟢', '🟡', '🔴', '⏸️'];
-        let nameWithoutEmoji = channel.name;
-        for (const emoji of priorityEmojis) {
-            if (channel.name.startsWith(emoji + '-')) {
-                nameWithoutEmoji = channel.name.substring(emoji.length + 1);
-                break;
-            }
-        }
-        
-        // Now split the name without emoji
-        channelNameParts = nameWithoutEmoji.split('-');
+        const channelNameParts = getTicketBaseName(channel.name).split('-');
         
         if (channelNameParts.length < 2 || channelNameParts[0] === '' || channelNameParts[channelNameParts.length - 1] === '') {
             throw new Error('Invalid ticket channel name format');
@@ -217,22 +206,14 @@ export class SupportSystemManager {
             throw new Error('Ticket is already of the specified type');
         }
 
-        // Update channel name (preserving priority emoji)
+        // Update channel name (preserving priority emoji) and topic, in one edit because discord limits them
         const currentPriority = await this.priorityService.getPriority(channel.id);
-        const newChannelName = `${newCategoryId}-${userId}`.toLowerCase();
-        
-        // First update the channel name to the new format
-        await channel.setName(newChannelName);
-        
-        // Then if there's a priority, update the channel name with the priority emoji
-        if (currentPriority) {
-            await this.priorityService.updateChannelName(channel, currentPriority.priority);
-        }
-
-        // Update channel topic
+        const emojiPrefix = currentPriority ? `${this.priorityService.getPriorityConfig(currentPriority.priority).emoji}-` : '';
         const ticketOwner = await channel.client.users.fetch(userId);
-        const newChannelTopic = `${ticketOwner} | ${newCategoryId} | Opened on <t:${Math.floor(channel.createdTimestamp! / 1000)}:F> | Staff may close this ticket using the close_ticket command.`;
-        await channel.setTopic(newChannelTopic);
+        const renamed = await editTicketChannel(channel, {
+            name: `${emojiPrefix}${`${newCategoryId}-${userId}`.toLowerCase()}`,
+            topic: `${ticketOwner} | ${newCategoryId} | Opened on <t:${Math.floor(channel.createdTimestamp! / 1000)}:F> | Staff may close this ticket using the close_ticket command.`,
+        });
 
         // Update permissions based on new category
         await this.updateChannelPermissions(channel, newConfig);
@@ -248,6 +229,8 @@ export class SupportSystemManager {
                 },
             ],
         });
+
+        return renamed;
     }
 
     /**
@@ -255,13 +238,6 @@ export class SupportSystemManager {
      */
     getPriorityService(): TicketPriorityService {
         return this.priorityService;
-    }
-
-    /**
-     * Records a staff response for escalation tracking
-     */
-    async recordStaffResponse(channelId: string, staffMember: Discord.GuildMember): Promise<void> {
-        await this.priorityService.recordStaffResponse(channelId, staffMember);
     }
 
     /**

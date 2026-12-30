@@ -249,7 +249,7 @@ export default new CustomInteraction({
             });
             await createNoteForUser(newUser, {
                 note: `[SYSTEM]: Updated ${new_id_type} ID from ${db_user_data[`${new_id_type}`]} to ${newUser[`${new_id_type}`]}.`,
-                staffId: '735556164749885450',
+                staffId: interaction.user.id,
             })
         } catch (error: unknown) {
             console.trace('Failed to update the user\'s identity:', error);

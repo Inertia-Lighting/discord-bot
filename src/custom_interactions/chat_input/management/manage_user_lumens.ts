@@ -9,6 +9,7 @@ import * as Discord from 'discord.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
 import prisma from '@/lib/prisma_client.js'
+import config from '@/utilities/bot_config.js'
 
 /* -------------------------------- Constants ------------------------------- */
 
@@ -16,6 +17,45 @@ enum ManageLumensAction {
     Add = 'add',
     Remove = 'remove',
     Set = 'set',
+}
+
+/* -------------------------------- Functions ------------------------------- */
+
+/**
+ * Changes the lumens of a user, or returns `undefined` when the user isn't in the database.
+ * Nobody can end up with less than 0 lumens.
+ */
+async function changeLumens(
+    discord_id: string,
+    action: ManageLumensAction,
+    amount: number,
+): Promise<{ before: number, after: number } | undefined> {
+    return await prisma.$transaction(async (tx) => {
+        /* incrementing by 0 locks the row, so a purchase at the same moment isn't lost */
+        const { count } = await tx.user.updateMany({
+            where: { discordId: discord_id },
+            data: { lumens: { increment: 0 } },
+        });
+        if (count < 1) return undefined;
+
+        const { lumens: before } = await tx.user.findUniqueOrThrow({
+            where: { discordId: discord_id },
+            select: { lumens: true },
+        });
+
+        const after = {
+            [ManageLumensAction.Add]: before + amount,
+            [ManageLumensAction.Remove]: Math.max(0, before - amount),
+            [ManageLumensAction.Set]: amount,
+        }[action];
+
+        await tx.user.update({
+            where: { discordId: discord_id },
+            data: { lumens: after },
+        });
+
+        return { before, after };
+    });
 }
 
 /* ------------------------------- Definition ------------------------------- */
@@ -68,7 +108,7 @@ export default new CustomInteraction({
     },
     metadata: {
         required_run_context: CustomInteractionRunContext.Guild,
-        required_access_level: CustomInteractionAccessLevel.TeamLeaders, /** @todo make this available to admins once ready */
+        required_access_level: CustomInteractionAccessLevel.Admins,
     },
     handler: async (discord_client, interaction) => {
         if (!interaction.isChatInputCommand()) return;
@@ -95,14 +135,27 @@ export default new CustomInteraction({
             return;
         }
 
-        const db_user = await prisma.user.findFirst({
-            where: {
-                discordId: user_to_modify.id
-            }
-        })
+        let lumens_change: { before: number, after: number } | undefined;
+        try {
+            lumens_change = await changeLumens(user_to_modify.id, action_to_perform, amount_to_modify_by);
+        } catch (error) {
+            console.trace(error);
+
+            await interaction.editReply({
+                embeds: [
+                    CustomEmbed.from({
+                        color: CustomEmbed.Color.Red,
+                        title: 'Error',
+                        description: `Could not ${action_to_perform} lumens for ${user_to_modify}, nothing was changed.`,
+                    }),
+                ],
+            }).catch(console.warn);
+
+            return;
+        }
 
         /* check if the user exists */
-        if (!db_user) {
+        if (!lumens_change) {
             await interaction.editReply({
                 embeds: [
                     CustomEmbed.from({
@@ -116,109 +169,60 @@ export default new CustomInteraction({
         }
 
 
-        let updated_user;
+        const action_color = {
+            [ManageLumensAction.Add]: CustomEmbed.Color.Green,
+            [ManageLumensAction.Remove]: CustomEmbed.Color.Red,
+            [ManageLumensAction.Set]: CustomEmbed.Color.Brand,
+        }[action_to_perform];
+        const action_description = {
+            [ManageLumensAction.Add]: `added \`${amount_to_modify_by}\` lumens to ${user_to_modify}.`,
+            [ManageLumensAction.Remove]: `removed \`${lumens_change.before - lumens_change.after}\` lumens from ${user_to_modify}.`,
+            [ManageLumensAction.Set]: `set the lumens of ${user_to_modify}.`,
+        }[action_to_perform];
+        const change_fields = [
+            {
+                name: 'Lumens',
+                value: `\`${lumens_change.before}\` → \`${lumens_change.after}\``,
+            }, {
+                name: 'Reason',
+                value: Discord.escapeMarkdown(reason),
+            },
+        ];
+
+        /* log the change, just like changes to somebody's products */
+        let logged = true;
         try {
-            switch (action_to_perform) {
-                case 'add': {
-                    updated_user = await prisma.user.update({
-                        where: {
-                            id: db_user.id
-                        },
-                        data: {
-                            lumens: {
-                                increment: amount_to_modify_by
-                            }
-                        }
-                    })
-                    break;
-                }
+            const logging_channel = await interaction.client.channels.fetch(config.logging_products_manager_channel_id);
+            if (!logging_channel?.isSendable()) throw new Error('Unable to send to the transactions manager logging channel!');
 
-                case 'remove': {
-                    updated_user = await prisma.user.update({
-                        where: {
-                            id: db_user.id
-                        },
-                        data: {
-                            lumens: {
-                                decrement: amount_to_modify_by
-                            }
-                        }
-                    })
-                    break;
-                }
-
-                case 'set': {
-                    updated_user = await prisma.user.update({
-                        where: {
-                            id: db_user.id
-                        },
-                        data: {
-                            lumens: {
-                                set: amount_to_modify_by
-                            }
-                        }
-                    })
-                    break;
-                }
-
-                default: {
-                    await interaction.editReply({
-                        embeds: [
-                            CustomEmbed.from({
-                                color: CustomEmbed.Color.Red,
-                                description: `Invalid action: \`${action_to_perform}\``,
-                            }),
-                        ],
-                    }).catch(console.warn);
-
-                    return;
-                }
-            }
-        } catch (err) {
-            console.trace(err)
-            await interaction.editReply({
+            await logging_channel.send({
                 embeds: [
                     CustomEmbed.from({
-                        color: CustomEmbed.Color.Red,
-                        title: 'Error',
-                        description: `Could not ${action_to_perform} lumens on user.`,
+                        color: action_color,
+                        title: 'Inertia Lighting | Lumens System',
+                        description: `${interaction.user} ${action_description}`,
+                        fields: change_fields,
                     }),
                 ],
-            }).catch(console.warn);
-            return;
+            });
+        } catch (error) {
+            console.trace(error);
+            logged = false;
         }
 
         await interaction.editReply({
             embeds: [
                 CustomEmbed.from({
-                    color: action_to_perform === ManageLumensAction.Add ? (
-                        CustomEmbed.Color.Green
-                    ) : action_to_perform === ManageLumensAction.Remove ? (
-                        CustomEmbed.Color.Red
-                    ) : (
-                        CustomEmbed.Color.Brand
-                    ),
+                    color: action_color,
                     author: {
                         icon_url: `${discord_client.user.displayAvatarURL({ forceStatic: false })}`,
                         name: 'Inertia Lighting | Lumens System',
                     },
                     description: [
-                        action_to_perform === ManageLumensAction.Add ? (
-                            `Added \`${amount_to_modify_by}\` lumens to ${user_to_modify}.`
-                        ) : action_to_perform === ManageLumensAction.Remove ? (
-                            `Removed \`${amount_to_modify_by}\` lumens from ${user_to_modify}.`
-                        ) : (
-                            `Set ${user_to_modify}'s lumens to a new amount.`
-                        ),
-                        `New amount of lumens: \`${updated_user.lumens}\``,
+                        `You ${action_description}`,
+                        ...(logged ? [] : ['', 'The change was made, but it could not be written to the logging channel.']),
                     ].join('\n'),
-                    fields: [
-                        {
-                            name: 'Reason',
-                            value: Discord.escapeMarkdown(reason),
-                            inline: false,
-                        },
-                    ],
+                    fields: change_fields,
                 }),
             ],
         }).catch(console.warn);

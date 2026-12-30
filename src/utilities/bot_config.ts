@@ -7,6 +7,7 @@
 const config = {
     guild_id: '601889649601806336',
     staff_guild_id: '1137873524208439326',
+    roblox_group_id: '5600153',
 
     // Bot Channels
     // the three suggestion channels come from the environment, so a test server can use its own
@@ -17,6 +18,7 @@ const config = {
     support_information_channel_id: '814197612491833354',
     support_tickets_category_id: '805191315947913236',
     support_tickets_transcripts_channel_id: '806602125610057729',
+    support_tickets_reminder_channel_id: `${process.env.BOT_SUPPORT_TICKETS_SLA_CHANNEL_ID ?? ''}`, // where staff are reminded of tickets that wait too long; leave empty to turn this off
     logging_channel_id: '602338824042971157',
     logging_user_retention_channel_id: '601890026095247381',
     logging_products_manager_channel_id: '990664646266601523',

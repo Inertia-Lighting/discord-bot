@@ -191,8 +191,6 @@ The new system is designed to be backward compatible:
 - Existing environment variables are still used
 - User experience remains the same
 
-The old `support_system_handler.ts` can be safely removed after the new system is verified to work correctly.
-
 ## Error Handling
 
 The system includes comprehensive error handling:
