@@ -231,7 +231,7 @@ export default new CustomInteraction({
             });
             await createNoteForUser(user_a_db, {
                 note: `[SYSTEM]: Transferred ${product_code} from ${user_a_db.discordId} to ${user_b_db.discordId}.`,
-                staffId: '735556164749885450',
+                staffId: interaction.user.id,
             })
             try {
                 const logging_channel = await interaction.client.channels.fetch(config.logging_products_manager_channel_id);

@@ -18,12 +18,12 @@ export default new CustomInteraction({
     type: Discord.InteractionType.ApplicationCommand,
     data: {
         type: Discord.ApplicationCommandType.ChatInput,
-        description: 'Begin the process for account recovery.',
+        description: 'Used by staff to lookup a transaction by its ID.',
         options: [
             {
                 name: 'transaction_id',
                 type: Discord.ApplicationCommandOptionType.String,
-                description: 'The ID  of the transaction you would like to lookup.',
+                description: 'The ID of the transaction you would like to lookup.',
                 required: true,
             },
         ],
@@ -45,7 +45,7 @@ export default new CustomInteraction({
                 embeds: [
                     CustomEmbed.from({
                         color: CustomEmbed.Color.Violet,
-                        title: 'Inertia Lighting | Identity Manager',
+                        title: 'Inertia Lighting | Transaction Lookup System',
                         description: 'You aren\'t allowed to use this command!',
                     }),
                 ],
@@ -57,15 +57,15 @@ export default new CustomInteraction({
 
         const lookup = await prisma.transactions.findFirst({
             where: {
-                purchaseId: transaction_id ?? ''
+                purchaseId: transaction_id
             },
             include: {
                 Transfers: true,
                 User: true,
             }
-        }).catch(console.warn);
+        });
 
-        interaction.editReply({
+        await interaction.editReply({
             embeds: [
                 CustomEmbed.from({
                     author: {

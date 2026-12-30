@@ -105,11 +105,11 @@ export default new CustomInteraction({
             }
 
             // Set the new priority
-            await priorityService.setPriority(support_channel.id, priorityLevel, interaction.member);
+            const renamed = await priorityService.setPriority(support_channel.id, priorityLevel, interaction.member);
             
             const newConfig = priorityService.getPriorityConfig(priorityLevel);
             await interaction.editReply({
-                content: `✅ Successfully set ticket priority to **${newConfig.label}**.`,
+                content: `✅ Successfully set ticket priority to **${newConfig.label}**.${renamed ? '' : ' Discord will rename the channel in a few minutes.'}`,
             });
             
             // Log successful priority change for debugging

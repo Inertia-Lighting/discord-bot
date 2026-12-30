@@ -12,8 +12,6 @@ import { compareTwoStrings } from 'string-similarity'
 
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
-import { Prisma } from '@/lib/prisma/client.js'
-import { TransactionsCreateManyUserInput } from '@/lib/prisma/models.js'
 import prisma from '@/lib/prisma_client.js'
 import config from '@/utilities/bot_config.js'
 import { DbProductsCache } from '@/utilities/productCache.js'
@@ -318,18 +316,8 @@ async function manageProductsChatInputCommandHandler(
             // we can assume this is a valid product code because we checked earlier
 
             // only add the product code if it passes the ownership predicate
-            const filtered_db_roblox_products = db_roblox_products.filter(db_roblox_product => {
-                const user_owns_product = db_user_data.transactions.some(
-                    t => t.productCode === db_roblox_product.code
-                );
-
-                return (
-                    (action_to_perform === ManageTransactionsAction.Add && !user_owns_product) ||
-                    (action_to_perform === ManageTransactionsAction.Remove && user_owns_product)
-                );
-            });
-
-            if (filtered_db_roblox_products) {
+            const user_owns_product = db_user_data.transactions.some(t => t.productCode === product_code);
+            if (user_owns_product === (action_to_perform === ManageTransactionsAction.Remove)) {
                 product_codes_to_manage.push(product_code);
             }
 
@@ -344,7 +332,7 @@ async function manageProductsChatInputCommandHandler(
                 CustomEmbed.from({
                     color: CustomEmbed.Color.Yellow,
                     title: 'Inertia Lighting | Transactions Manager',
-                    description: `${user_to_modify} does not have any available products to ${action_to_perform ? 'add' : 'remove'}!`,
+                    description: `${user_to_modify} does not have any available products to ${action_to_perform}!`,
                 }),
             ],
         }).catch(console.warn);
@@ -352,143 +340,57 @@ async function manageProductsChatInputCommandHandler(
         return;
     }
 
-    if (action_to_perform === ManageTransactionsAction.Add) {
-        const transactions: Prisma.TransactionsCreateManyUserInputEnvelope[] = []
-        for (const product_code_to_manage of product_codes_to_manage) {
-
-            transactions.push({
-                data: {
-                    transactionType: 'system',
-                    productCode: product_code_to_manage,
-                    purchaseId: `SYSTEM_MANUAL_${interaction.user.id}_${randomUUID()}`,
-                    transactionAmount: '0',
-                },
-            }
-            )
-
-        }
-    }
-
     /* manage the user's transactions */
-    switch (action_to_perform) {
-        case ManageTransactionsAction.Add: {
-            const transactions: TransactionsCreateManyUserInput[] = []
-            for (const product_code_to_manage of product_codes_to_manage) {
-                transactions.push({
-                    transactionType: 'system',
-                    productCode: product_code_to_manage,
-                    purchaseId: `SYSTEM_MANUAL_${interaction.user.id}_${randomUUID()}`,
-                    transactionAmount: '0',
-                })
-            }
-            try {
-                await prisma.$transaction(async (tx) => {
-                    await tx.user.update({
-                        where: {
-                            discordId: db_user_data.discordId
+    try {
+        if (action_to_perform === ManageTransactionsAction.Add) {
+            await prisma.user.update({
+                where: {
+                    discordId: db_user_data.discordId,
+                },
+                data: {
+                    transactions: {
+                        createMany: {
+                            data: product_codes_to_manage.map((product_code_to_manage) => ({
+                                transactionType: 'system',
+                                productCode: product_code_to_manage,
+                                purchaseId: `SYSTEM_MANUAL_${interaction.user.id}_${randomUUID()}`,
+                                transactionAmount: '0',
+                            })),
                         },
-                        data: {
-                            transactions: {
-                                createMany: {
-                                    data: transactions
-                                }
-                            }
-                        }
-                    })
-                })
-            } catch (error) {
-                console.trace(error);
-
-                await interaction.editReply({
-                    embeds: [
-                        CustomEmbed.from({
-                            color: CustomEmbed.Color.Red,
-                            title: 'Inertia Lighting | Transactions Manager',
-                            description: `An error occurred while managing transactions for ${user_to_modify}!`,
-                        }),
-                    ],
-                }).catch(console.warn);
-
-                break;
-            }
-            break;
-        }
-        case ManageTransactionsAction.Remove: {
-            await prisma.$transaction(async (tx) => {
-                await tx.user.update({
-                    where: {
-                        discordId: db_user_data.discordId
                     },
-                    data: {
-                        transactions: {
-                            deleteMany: {
-                                productCode: {
-                                    in: product_codes_to_manage
-                                }
-                            }
-                        }
-                    }
-                })
-            })
-            break;
+                },
+            });
+        } else {
+            await prisma.user.update({
+                where: {
+                    discordId: db_user_data.discordId,
+                },
+                data: {
+                    transactions: {
+                        deleteMany: {
+                            productCode: {
+                                in: product_codes_to_manage,
+                            },
+                        },
+                    },
+                },
+            });
         }
-        default: {
-            break;
-        }
+    } catch (error) {
+        console.trace(error);
+
+        await interaction.editReply({
+            embeds: [
+                CustomEmbed.from({
+                    color: CustomEmbed.Color.Red,
+                    title: 'Inertia Lighting | Transactions Manager',
+                    description: `An error occurred while managing transactions for ${user_to_modify}, nothing was changed!`,
+                }),
+            ],
+        }).catch(console.warn);
+
+        return;
     }
-    // for (const product_code_to_manage of product_codes_to_manage) {
-    //     console.log(product_code_to_manage)
-    //     try {
-    //         /* modify the user's transactions */
-    //         await prisma.$transaction(async (tx) => {
-    //             if (action_to_perform === ManageTransactionsAction.Add) {
-    //                 await tx.transactions.create({
-    //                     data: {
-    //                         transactionType: 'system',
-    //                         productCode: product_code,
-    //                         purchaseId: `SYSTEM_MANUAL_${interaction.user.id}_${randomUUID()}`,
-    //                         transactionAmount: '0',
-    //                         User: {
-    //                             connect: {
-    //                                 discordId: db_user_data.discordId,
-    //                             },
-    //                         },
-    //                     },
-    //                 });
-    //             }
-    //             else if (action_to_perform === ManageTransactionsAction.Remove) {
-    //                 await tx.transactions.deleteMany({
-    //                     where: {
-    //                         AND: [
-    //                             {
-    //                                 User: {
-    //                                     discordId: db_user_data.discordId,
-    //                                 },
-    //                             },
-    //                             {
-    //                                 productCode: product_code,
-    //                             },
-    //                         ]
-    //                     }
-    //                 });
-    //             }
-    //         });
-    //     } catch (error) {
-    //         console.trace(error);
-
-    //         await interaction.editReply({
-    //             embeds: [
-    //                 CustomEmbed.from({
-    //                     color: CustomEmbed.Color.Red,
-    //                     title: 'Inertia Lighting | Transactions Manager',
-    //                     description: `An error occurred while modifying: \`${product_code_to_manage}\` for ${user_to_modify}!`,
-    //                 }),
-    //             ],
-    //         }).catch(console.warn);
-
-    //         return;
-    //     }
-    // }
 
     /* log to the transactions manager logging channel */
     try {

@@ -36,12 +36,7 @@ export interface TicketPriorityContext {
     channelId: string;
     priority: TicketPriority;
     slaDeadline: Date;
-    lastStaffResponse?: Date;
-    lastUserResponse?: Date;
-    escalationStarted?: Date;
-    escalationCount: number;
-    userPingStarted?: Date;
-    userPingCount: number;
+    reminderCount: number;
 }
 
 /**
@@ -210,9 +205,9 @@ export interface ValidationService {
  */
 export interface TicketPriorityService {
     /**
-     * Sets the priority for a ticket channel
+     * Sets the priority for a ticket channel, returns `false` when the channel is only renamed later
      */
-    setPriority(channelId: string, priority: TicketPriority, setBy: Discord.GuildMember): Promise<void>;
+    setPriority(channelId: string, priority: TicketPriority, setBy: Discord.GuildMember): Promise<boolean>;
     
     /**
      * Gets the priority context for a ticket channel
@@ -220,47 +215,37 @@ export interface TicketPriorityService {
     getPriority(channelId: string): Promise<TicketPriorityContext | null>;
     
     /**
-     * Checks if SLA deadline has passed for a ticket
+     * Records that staff answered, which stops the reminders
      */
-    checkSLADeadline(channelId: string): Promise<boolean>;
+    recordStaffResponse(channelId: string, answeredAt: Date): Promise<void>;
     
     /**
-     * Records staff response to stop escalation
+     * Records that the ticket owner wrote something, which starts a new deadline
      */
-    recordStaffResponse(channelId: string, staffMember: Discord.GuildMember): Promise<void>;
+    recordUserResponse(channelId: string): Promise<void>;
     
     /**
-     * Records user response to stop user pinging
+     * Records that staff were reminded of a ticket
      */
-    recordUserResponse(channelId: string, user: Discord.GuildMember): Promise<void>;
+    recordReminder(channelId: string): Promise<void>;
     
     /**
-     * Starts escalation for a ticket
+     * Gets all tickets that staff have to be reminded of
      */
-    startEscalation(channelId: string): Promise<void>;
+    getTicketsNeedingReminder(): Promise<TicketPriorityContext[]>;
     
     /**
-     * Gets all tickets that need escalation
+     * Removes the priority data of every ticket whose channel no longer exists
      */
-    getTicketsNeedingEscalation(): Promise<TicketPriorityContext[]>;
+    removeClosedTickets(existingChannelIds: string[]): Promise<void>;
     
     /**
-     * Gets all tickets that need user pinging
+     * Updates channel name with priority emoji, returns `false` when the channel is only renamed later
      */
-    getTicketsNeedingUserPing(): Promise<TicketPriorityContext[]>;
-    
-    /**
-     * Updates channel name with priority emoji
-     */
-    updateChannelName(channel: Discord.TextChannel, priority: TicketPriority): Promise<void>;
+    updateChannelName(channel: Discord.TextChannel, priority: TicketPriority): Promise<boolean>;
     
     /**
      * Gets priority configuration
      */
     getPriorityConfig(priority: TicketPriority): PriorityConfig;
-    
-    /**
-     * Restores priority states from database on bot startup
-     */
-    restorePriorityStates(): Promise<void>;
 }

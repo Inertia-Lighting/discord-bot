@@ -11,6 +11,7 @@ import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunCo
 import { CustomEmbed } from '@/common/message.js'
 import { Prisma } from '@/lib/prisma/browser.js'
 import prisma from '@/lib/prisma_client.js'
+import { ellipseString } from '@/utilities/index.js'
 
 /* ------------------------------- Definition ------------------------------- */
 
@@ -171,11 +172,19 @@ export default new CustomInteraction({
       },
       include: includeOptions,
     });
-    const blacklistData = userData?.receivedPunishments.some((punishment) =>  punishment.punishmentType === 'blacklist');
+    const blacklists = userData?.receivedPunishments.filter((punishment) => punishment.punishmentType === 'blacklist') ?? [];
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const user_data_json = JSON.stringify(userData ? (({ id, ...rest }) => rest)(userData) : 'user not found in database', null, 2);
+
+    /* discord only allows 4096 characters in a description, so longer records are sent as a file */
+    const user_data_block = `\`\`\`json\n${Discord.cleanCodeBlockContent(user_data_json)}\n\`\`\``;
+    const user_data_fits = user_data_block.length <= 4096;
+
     /* send the user document */
     await interaction.editReply({
       embeds: [
-        ...(blacklistData ? [
+        ...(blacklists.length > 0 ? [
           CustomEmbed.from({
             color: CustomEmbed.Color.Red,
             author: {
@@ -183,12 +192,9 @@ export default new CustomInteraction({
               name: 'Inertia Lighting | User Blacklist System',
             },
             description: [
-              '```',
-              'User is blacklisted from using products!',
-              '```',
-              '```json',
-              `${Discord.cleanCodeBlockContent(JSON.stringify(blacklistData, null, 2))}`,
-              '```',
+              '**User is blacklisted from using products!**',
+              ...blacklists.slice(0, 3).map((blacklist) => `- ${Discord.escapeMarkdown(ellipseString(blacklist.punishmentReason, 256))}`),
+              ...(blacklists.length > 3 ? [`- and ${blacklists.length - 3} more`] : []),
             ].join('\n'),
           }),
         ] : []),
@@ -197,14 +203,12 @@ export default new CustomInteraction({
             icon_url: `${discord_client.user.displayAvatarURL({ forceStatic: false })}`,
             name: 'Inertia Lighting | User Lookup System',
           },
-          description: [
-            '```json',
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            `${Discord.cleanCodeBlockContent(JSON.stringify(userData ? (({ id, ...rest }) => rest)(userData) : 'user not found in database', null, 2))}`,
-            '```',
-          ].join('\n'),
+          description: user_data_fits ? user_data_block : 'This record is too long for a message, so it is attached as a file.',
         }),
       ],
-    }).catch(console.warn);
+      files: user_data_fits ? [] : [
+        new Discord.AttachmentBuilder(Buffer.from(user_data_json), { name: `user_${user_id}.json` }),
+      ],
+    });
   },
 });
