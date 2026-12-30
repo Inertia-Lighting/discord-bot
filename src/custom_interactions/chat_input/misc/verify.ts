@@ -278,6 +278,9 @@ export default new CustomInteraction({
         await interaction.deferReply({ flags: ['Ephemeral'] });
 
         const request = await got.post(`https://${api_server}/v3/user/identity/fetch`, {
+            headers: {
+                'Authorization': `InertiaAuthUserVerificationEndpoints ${user_verification_endpoints_base64_encoded_token}`,
+            },
             json: {
                 discordId: interaction.user.id,
             },
