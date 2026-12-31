@@ -13,8 +13,10 @@ import * as Discord from 'discord.js'
 import { CustomEmbed } from '@/common/message.js'
 import config from '@/utilities/bot_config.js'
 
+import { fetchDiscordUser } from './account_recovery.js'
 import { isUndeliverable } from './direct_messages.js'
 import { findRoleMembers } from './role_members.js'
+import { doStaffAction, parseStaffAction } from './staff_actions.js'
 import { announceTicketToStaff, parseStaffTicket } from './staff_notifications.js'
 import { logTransfer, parseTransfer } from './transfer_log.js'
 
@@ -84,22 +86,34 @@ function parseTicketReply(body: Buffer): TicketReply | null {
     return reply;
 }
 
-/**
- * The reply itself is left out on purpose: tickets can contain private details, and those stay in the support portal.
- */
-function ticketReplyMessage(reply: TicketReply): Discord.MessageCreateOptions {
-    const title = Discord.escapeMarkdown(reply.ticket_title.replace(/\s+/g, ' ').trim().slice(0, 200)) || 'your ticket';
+function parseUserId(body: Buffer): string | null {
+    try {
+        const { discord_id } = JSON.parse(body.toString('utf8'));
+        return /^\d{17,20}$/.test(discord_id) ? `${discord_id}` : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Lets staff see whose account an ID is, before they use it */
+async function describeDiscordUser(client: Discord.Client<true>, user_id: string): Promise<object | null> {
+    const user = await fetchDiscordUser(client, user_id);
+
+    return user && {
+        name: user.displayName,
+        username: user.username,
+        picture: user.displayAvatarURL({ extension: 'png', size: 128 }),
+        created_at: user.createdAt.toISOString(),
+        bot: user.bot,
+    };
+}
+
+function ticketMessage({ ticket_id, ticket_number, ticket_title }: TicketReply, title: string, lines: (ticket: string) => string[]): Discord.MessageCreateOptions {
+    const subject = Discord.escapeMarkdown(ticket_title.replace(/\s+/g, ' ').trim().slice(0, 200)) || 'your ticket';
 
     return {
         embeds: [
-            CustomEmbed.from({
-                title: 'Our support team replied to you',
-                description: [
-                    `There is a new reply on **${title}** (ticket #${reply.ticket_number}).`,
-                    '',
-                    'Open the ticket to read it and to answer. We can\'t see messages that you send to this bot.',
-                ].join('\n'),
-            }),
+            CustomEmbed.from({ title, description: lines(`**${subject}** (ticket #${ticket_number})`).join('\n') }),
         ],
         components: [
             {
@@ -109,13 +123,34 @@ function ticketReplyMessage(reply: TicketReply): Discord.MessageCreateOptions {
                         type: Discord.ComponentType.Button,
                         style: Discord.ButtonStyle.Link,
                         label: 'Open ticket',
-                        url: `${config.support_portal_url}/support/${reply.ticket_id}`,
+                        url: `${config.support_portal_url}/support/${ticket_id}`,
                     },
                 ],
             },
         ],
         allowedMentions: { parse: [] },
     };
+}
+
+function ticketReceivedMessage(ticket: TicketReply): Discord.MessageCreateOptions {
+    return ticketMessage(ticket, 'We received your ticket', (name) => [
+        `Thanks, we have ${name}.`,
+        '',
+        'Our staff first look at how urgent it is. From then on we aim to reply within 1 hour if it is urgent, 8 hours for most tickets and 24 hours if it can wait.',
+        '',
+        'Open the ticket to answer our first questions or to add something. You get a message here when our staff reply. We can\'t see messages that you send to this bot.',
+    ]);
+}
+
+/**
+ * The reply itself is left out on purpose: tickets can contain private details, and those stay in the support portal.
+ */
+function ticketReplyMessage(reply: TicketReply): Discord.MessageCreateOptions {
+    return ticketMessage(reply, 'Our support team replied to you', (name) => [
+        `There is a new reply on ${name}.`,
+        '',
+        'Open the ticket to read it and to answer. We can\'t see messages that you send to this bot.',
+    ]);
 }
 
 /* ------------------------------- Definition ------------------------------- */
@@ -133,29 +168,7 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
     /* the support portal sends a reply again if our answer got lost, that must not become a second message */
     const announced_replies = new Set<string>();
 
-    const handle = async (request: http.IncomingMessage): Promise<number | object> => {
-        if (request.method !== 'POST' || !['/support-portal/reply', '/support-portal/roles', '/support-portal/staff', '/support-portal/transfer'].includes(`${request.url}`)) return 404;
-
-        const body = await readBody(request);
-        if (!body) return 413;
-        if (!isSignedBySupportPortal(secret, body, request.headers['x-hub-signature'])) return 401;
-
-        if (request.url === '/support-portal/roles') return await findRoleMembers(client, body) ?? 400;
-        if (request.url === '/support-portal/staff') {
-            const ticket = parseStaffTicket(body);
-            if (!ticket) return 400;
-
-            await announceTicketToStaff(client, ticket);
-            return 200;
-        }
-
-        if (request.url === '/support-portal/transfer') {
-            const transfer = parseTransfer(body);
-            if (!transfer) return 400;
-
-            return await logTransfer(client, transfer) ? 200 : 502;
-        }
-
+    const tellCustomer = async (body: Buffer, createMessage: (reply: TicketReply) => Discord.MessageCreateOptions): Promise<number> => {
         const reply = parseTicketReply(body);
         if (!reply) return 400;
         if (announced_replies.has(reply.reply_id)) return 200;
@@ -164,7 +177,7 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
         if (announced_replies.size > max_remembered_replies) announced_replies.delete(announced_replies.values().next().value!);
 
         try {
-            await client.users.send(reply.discord_id, ticketReplyMessage(reply));
+            await client.users.send(reply.discord_id, createMessage(reply));
         } catch (error) {
             if (isUndeliverable(error)) {
                 console.warn(`Support portal: the customer of ticket #${reply.ticket_number} does not accept direct messages.`);
@@ -176,6 +189,45 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
         }
 
         return 200;
+    };
+
+    /* what can be asked for, and the answer: a status, or something to tell with status 200 */
+    const answers = new Map<string, (body: Buffer) => Promise<number | object>>([
+        ['/support-portal/reply', (body) => tellCustomer(body, ticketReplyMessage)],
+        ['/support-portal/received', (body) => tellCustomer(body, ticketReceivedMessage)],
+        ['/support-portal/roles', async (body) => await findRoleMembers(client, body) ?? 400],
+        ['/support-portal/staff', async (body) => {
+            const ticket = parseStaffTicket(body);
+            if (!ticket) return 400;
+
+            await announceTicketToStaff(client, ticket);
+            return 200;
+        }],
+        ['/support-portal/transfer', async (body) => {
+            const transfer = parseTransfer(body);
+            if (!transfer) return 400;
+
+            return await logTransfer(client, transfer) ? 200 : 502;
+        }],
+        ['/support-portal/action', async (body) => {
+            const action = parseStaffAction(body);
+            return action ? await doStaffAction(client, action) : 400;
+        }],
+        ['/support-portal/discord-user', async (body) => {
+            const user_id = parseUserId(body);
+            return user_id ? { user: await describeDiscordUser(client, user_id) } : 400;
+        }],
+    ]);
+
+    const handle = async (request: http.IncomingMessage): Promise<number | object> => {
+        const answer = answers.get(`${request.url}`);
+        if (request.method !== 'POST' || !answer) return 404;
+
+        const body = await readBody(request);
+        if (!body) return 413;
+        if (!isSignedBySupportPortal(secret, body, request.headers['x-hub-signature'])) return 401;
+
+        return await answer(body);
     };
 
     const server = http.createServer((request, response) => {
