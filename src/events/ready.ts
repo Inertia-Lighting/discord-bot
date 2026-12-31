@@ -9,6 +9,7 @@ import moment from 'moment-timezone'
 
 import { illegalNicknameHandler } from '@/common/handlers/index.js'
 import { CustomInteractionsManager } from '@/common/managers/custom_interactions_manager.js'
+import { startGiveaways } from '@/giveaways/service.js'
 import prisma from '@/lib/prisma_client.js'
 import { startReplyNotifications } from '@/support_portal/reply_notifications.js'
 import { startTicketReminders } from '@/support_system/core/reminder-service.js'
@@ -63,6 +64,9 @@ export default {
 
         /* tell customers when staff reply in the support portal */
         startReplyNotifications(client);
+
+        /* start and draw giveaways */
+        startGiveaways(client);
 
         /* start the ticket reminders after 2 minutes */
         setTimeout(() => startTicketReminders(client), 2 * 60_000);
