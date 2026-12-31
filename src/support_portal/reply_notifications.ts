@@ -16,6 +16,7 @@ import config from '@/utilities/bot_config.js'
 import { isUndeliverable } from './direct_messages.js'
 import { findRoleMembers } from './role_members.js'
 import { announceTicketToStaff, parseStaffTicket } from './staff_notifications.js'
+import { logTransfer, parseTransfer } from './transfer_log.js'
 
 /* -------------------------------- Constants ------------------------------- */
 
@@ -133,7 +134,7 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
     const announced_replies = new Set<string>();
 
     const handle = async (request: http.IncomingMessage): Promise<number | object> => {
-        if (request.method !== 'POST' || !['/support-portal/reply', '/support-portal/roles', '/support-portal/staff'].includes(`${request.url}`)) return 404;
+        if (request.method !== 'POST' || !['/support-portal/reply', '/support-portal/roles', '/support-portal/staff', '/support-portal/transfer'].includes(`${request.url}`)) return 404;
 
         const body = await readBody(request);
         if (!body) return 413;
@@ -146,6 +147,13 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
 
             await announceTicketToStaff(client, ticket);
             return 200;
+        }
+
+        if (request.url === '/support-portal/transfer') {
+            const transfer = parseTransfer(body);
+            if (!transfer) return 400;
+
+            return await logTransfer(client, transfer) ? 200 : 502;
         }
 
         const reply = parseTicketReply(body);
