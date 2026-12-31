@@ -13,18 +13,14 @@ import * as Discord from 'discord.js'
 import { CustomEmbed } from '@/common/message.js'
 import config from '@/utilities/bot_config.js'
 
+import { isUndeliverable } from './direct_messages.js'
 import { findRoleMembers } from './role_members.js'
+import { announceTicketToStaff, parseStaffTicket } from './staff_notifications.js'
 
 /* -------------------------------- Constants ------------------------------- */
 
 const max_body_bytes = 20_000;
 const max_remembered_replies = 1_000;
-
-/* these mean that this person can't get direct messages from the bot, so trying again is pointless */
-const undeliverable_codes: (number | string)[] = [
-    Discord.RESTJSONErrorCodes.CannotSendMessagesToThisUser,
-    Discord.RESTJSONErrorCodes.UnknownUser,
-];
 
 /* ---------------------------------- Types --------------------------------- */
 
@@ -137,13 +133,20 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
     const announced_replies = new Set<string>();
 
     const handle = async (request: http.IncomingMessage): Promise<number | object> => {
-        if (request.method !== 'POST' || !['/support-portal/reply', '/support-portal/roles'].includes(`${request.url}`)) return 404;
+        if (request.method !== 'POST' || !['/support-portal/reply', '/support-portal/roles', '/support-portal/staff'].includes(`${request.url}`)) return 404;
 
         const body = await readBody(request);
         if (!body) return 413;
         if (!isSignedBySupportPortal(secret, body, request.headers['x-hub-signature'])) return 401;
 
         if (request.url === '/support-portal/roles') return await findRoleMembers(client, body) ?? 400;
+        if (request.url === '/support-portal/staff') {
+            const ticket = parseStaffTicket(body);
+            if (!ticket) return 400;
+
+            await announceTicketToStaff(client, ticket);
+            return 200;
+        }
 
         const reply = parseTicketReply(body);
         if (!reply) return 400;
@@ -155,7 +158,7 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
         try {
             await client.users.send(reply.discord_id, ticketReplyMessage(reply));
         } catch (error) {
-            if (error instanceof Discord.DiscordAPIError && undeliverable_codes.includes(error.code)) {
+            if (isUndeliverable(error)) {
                 console.warn(`Support portal: the customer of ticket #${reply.ticket_number} does not accept direct messages.`);
                 return 200;
             }
