@@ -28,7 +28,7 @@ const config = {
     general_channel_id: '601890659439476766',
 
     // Support Portal
-    support_portal_url: `${process.env.BOT_SUPPORT_PORTAL_URL ?? ''}`.replace(/\/+$/, ''), // customers get a link to their ticket here; leave empty to turn the reply messages off
+    support_portal_url: `${process.env.BOT_SUPPORT_PORTAL_URL ?? ''}`.replace(/\/+$/, ''), // the website, customers get a link to their ticket there; leave empty to turn the reply messages off
     support_portal_webhook_secret_file: `${process.env.BOT_SUPPORT_PORTAL_WEBHOOK_SECRET_FILE ?? ''}`, // a file with the secret that the support portal signs its messages to the bot with; leave empty to turn the reply messages off
     support_portal_webhook_port: Number(process.env.BOT_SUPPORT_PORTAL_WEBHOOK_PORT ?? 8185),
 
