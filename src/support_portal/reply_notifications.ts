@@ -110,7 +110,7 @@ function ticketReplyMessage(reply: TicketReply): Discord.MessageCreateOptions {
                         type: Discord.ComponentType.Button,
                         style: Discord.ButtonStyle.Link,
                         label: 'Open ticket',
-                        url: `${config.support_portal_url}/#ticket/zoom/${reply.ticket_id}`,
+                        url: `${config.support_portal_url}/support/${reply.ticket_id}`,
                     },
                 ],
             },
