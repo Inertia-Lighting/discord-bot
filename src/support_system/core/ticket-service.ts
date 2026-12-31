@@ -18,6 +18,7 @@ import {
     TicketPriority 
 } from '../types/index.js'
 import { TicketPriorityServiceImpl } from './priority-service.js'
+import { getStaffRoleOverwrites } from './ticket-channel.js'
 
 
 /* ------------------------------- Definition ------------------------------- */
@@ -38,7 +39,7 @@ export class SupportTicketServiceImpl implements SupportTicketService {
      * Creates a new support ticket channel
      */
     async createTicketChannel(context: SupportTicketContext): Promise<Discord.TextChannel> {
-        const { guild, owner, categoryId } = context;
+        const { guild, owner, categoryId, staffRoleIds } = context;
         
         // Check if ticket already exists
         const existingTicket = await this.findExistingTicket(guild, owner.id, categoryId);
@@ -73,6 +74,7 @@ export class SupportTicketServiceImpl implements SupportTicketService {
                     allow: [Discord.PermissionFlagsBits.ViewChannel],
                     deny: [Discord.PermissionFlagsBits.SendMessages],
                 },
+                ...getStaffRoleOverwrites(guild, staffRoleIds),
                 {
                     id: owner.id,
                     allow: [Discord.PermissionFlagsBits.ViewChannel, Discord.PermissionFlagsBits.SendMessages],

@@ -16,7 +16,7 @@ import { ProductTransfersConfig, ProductTransfersHandler } from './categories/tr
 import { loadSupportSystemConfig } from './config/index.js'
 import { TicketPriorityServiceImpl } from './core/priority-service.js'
 import { SupportCategoryRegistryImpl } from './core/registry.js'
-import { editTicketChannel, getTicketBaseName } from './core/ticket-channel.js'
+import { editTicketChannel, getStaffRoleOverwrites, getTicketBaseName } from './core/ticket-channel.js'
 import { SupportTicketServiceImpl } from './core/ticket-service.js'
 import { 
     SupportCategoryConfig,
@@ -88,10 +88,7 @@ export class SupportSystemManager {
         // Other Questions
         const otherQuestionsConfig = {
             ...OtherQuestionsConfig,
-            staffRoleIds: [
-                this.config.roles.supportStaff.otherRoleId,
-                this.config.roles.customerServiceRoleId,
-            ],
+            staffRoleIds: [this.config.roles.supportStaff.otherRoleId],
         };
         this.registry.registerCategory(otherQuestionsConfig, new OtherQuestionsHandler());
     }
@@ -138,6 +135,7 @@ export class SupportSystemManager {
                 owner: interaction.member,
                 createdAt: new Date(),
                 categoryId,
+                staffRoleIds: this.registry.getConfig(categoryId)?.staffRoleIds ?? [],
                 ticketService: this.ticketService,
             };
 
@@ -251,15 +249,13 @@ export class SupportSystemManager {
         const currentOverwrites = Array.from(channel.permissionOverwrites.cache.values());
         
         // Update staff role permissions for the new category
-        const staffRoleOverwrites = categoryConfig.staffRoleIds.map(roleId => ({
-            id: roleId,
-            allow: [Discord.PermissionFlagsBits.ViewChannel, Discord.PermissionFlagsBits.SendMessages],
-        }));
+        const staffRoleOverwrites = getStaffRoleOverwrites(channel.guild, categoryConfig.staffRoleIds);
 
-        // Keep existing overwrites for non-staff roles and add new staff role permissions
+        // Keep the other overwrites, but not those of the role that handled the previous category
+        const supportStaffRoleIds = Object.values(this.config.roles.supportStaff);
         const newOverwrites = [
             ...currentOverwrites.filter(overwrite => 
-                !categoryConfig.staffRoleIds.includes(overwrite.id) &&
+                !supportStaffRoleIds.includes(overwrite.id) &&
                 overwrite.id !== this.config.roles.customerServiceRoleId &&
                 overwrite.id !== this.config.roles.staffRoleId
             ),
