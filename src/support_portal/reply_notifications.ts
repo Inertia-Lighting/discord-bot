@@ -15,7 +15,7 @@ import config from '@/utilities/bot_config.js'
 
 import { fetchDiscordUser } from './account_recovery.js'
 import { isUndeliverable } from './direct_messages.js'
-import { findRoleMembers } from './role_members.js'
+import { findMemberNames, findRoleMembers } from './role_members.js'
 import { doStaffAction, parseStaffAction } from './staff_actions.js'
 import { announceTicketToStaff, parseStaffTicket } from './staff_notifications.js'
 import { logTransfer, parseTransfer } from './transfer_log.js'
@@ -196,6 +196,7 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
         ['/support-portal/reply', (body) => tellCustomer(body, ticketReplyMessage)],
         ['/support-portal/received', (body) => tellCustomer(body, ticketReceivedMessage)],
         ['/support-portal/roles', async (body) => await findRoleMembers(client, body) ?? 400],
+        ['/support-portal/discord-names', async (body) => await findMemberNames(client, body) ?? 400],
         ['/support-portal/staff', async (body) => {
             const ticket = parseStaffTicket(body);
             if (!ticket) return 400;

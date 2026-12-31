@@ -23,6 +23,8 @@ export type ActionProblem =
     | 'already' // the customer is blacklisted already
     | 'same' // the new account is the old one
     | 'taken' // the new account belongs to a customer already
+    | 'owned' // the customer has one of these products already
+    | 'used' // the purchase already gave someone a product
     | 'unknown' // the new account does not exist
     | 'discord'; // discord refused it
 
@@ -47,6 +49,8 @@ export type StaffAction = {
     | { action: 'punish', type: GivenPunishment, minutes: number }
     | { action: 'remove-punishment', punishment_id: string }
     | { action: 'recover', id_type: 'discordId' | 'robloxId', new_id: string }
+    | { action: 'add-products', product_codes: string[], purchase_id: string, transferable: boolean }
+    | { action: 'remove-product', transaction_id: string }
 );
 
 /** Everything that was checked before an action is done */

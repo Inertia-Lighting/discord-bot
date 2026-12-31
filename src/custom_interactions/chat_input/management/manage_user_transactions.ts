@@ -361,20 +361,13 @@ async function manageProductsChatInputCommandHandler(
                 },
             });
         } else {
-            await prisma.user.update({
-                where: {
-                    discordId: db_user_data.discordId,
-                },
-                data: {
-                    transactions: {
-                        deleteMany: {
-                            productCode: {
-                                in: product_codes_to_manage,
-                            },
-                        },
-                    },
-                },
-            });
+            const removed_transactions = { User: { discordId: db_user_data.discordId }, productCode: { in: product_codes_to_manage } };
+
+            /* a product that was transferred before can only be removed together with the record of its transfer */
+            await prisma.$transaction([
+                prisma.transfers.deleteMany({ where: { Transaction: removed_transactions } }),
+                prisma.transactions.deleteMany({ where: removed_transactions }),
+            ]);
         }
     } catch (error) {
         console.trace(error);
