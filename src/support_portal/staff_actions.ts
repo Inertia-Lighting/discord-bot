@@ -12,6 +12,7 @@ import { fetchPermissions } from '@/utilities/permissions.js'
 
 import { recoverAccount } from './account_recovery.js'
 import { ActionAnswer, ActionContext, ActionProblem, GivenPunishment, punishment_types, StaffAction } from './staff_action_context.js'
+import { addProducts, removeProduct } from './staff_products.js'
 import { punish, removePunishment } from './staff_punishments.js'
 
 /* -------------------------------- Constants ------------------------------- */
@@ -20,6 +21,7 @@ const longest_timeout_minutes = 28 * 24 * 60; // of discord
 const new_id_formats = { discordId: /^\d{17,20}$/, robloxId: /^[1-9]\d{0,14}$/ };
 const max_reason_length = 1_000;
 const max_remembered_requests = 500;
+const max_products = 200;
 
 /* -------------------------------- Functions ------------------------------- */
 
@@ -34,8 +36,13 @@ async function fetchMember(guild: Discord.Guild, user_id: string): Promise<Disco
     }
 }
 
+const isAboutProducts = ({ action }: StaffAction) => action === 'add-products' || action === 'remove-product';
+
 /** The same rules as the commands. The staff website also checks this, but the roles in discord decide. */
 function isAllowedTo(staff_member: Discord.GuildMember, action: StaffAction): boolean {
+    /* only the database role, whatever else someone is */
+    if (isAboutProducts(action)) return staff_member.roles.cache.has(config.support_staff_database_role_id);
+
     const level = fetchPermissions(staff_member);
     if (level >= PermissionLevel.CompanyManagement) return true;
 
@@ -52,10 +59,10 @@ async function runStaffAction(client: Discord.Client<true>, action: StaffAction)
     if (!staff_member || !isAllowedTo(staff_member, action)) return refuse('not-allowed');
 
     if (action.staff_id === action.customer_id) return refuse('self');
-    if (action.customer_id === guild.ownerId || action.customer_id === client.user.id) return refuse('higher');
+    if (!isAboutProducts(action) && (action.customer_id === guild.ownerId || action.customer_id === client.user.id)) return refuse('higher');
 
     const customer_member = await fetchMember(guild, action.customer_id);
-    if (customer_member && staff_member.roles.highest.comparePositionTo(customer_member.roles.highest) <= 0) return refuse('higher');
+    if (!isAboutProducts(action) && customer_member && staff_member.roles.highest.comparePositionTo(customer_member.roles.highest) <= 0) return refuse('higher');
 
     const [staff, customer] = await Promise.all([
         prisma.user.findUnique({ where: { discordId: action.staff_id }, select: { id: true } }),
@@ -68,6 +75,8 @@ async function runStaffAction(client: Discord.Client<true>, action: StaffAction)
     const result = await (
         action.action === 'recover' ? recoverAccount(context, action) :
         action.action === 'punish' ? punish(context, action) :
+        action.action === 'add-products' ? addProducts(context, action) :
+        action.action === 'remove-product' ? removeProduct(context, action) :
         removePunishment(context, action)
     );
 
@@ -78,6 +87,12 @@ function readText(value: unknown): string {
     return typeof value === 'string' ? value.trim() : '';
 }
 
+/** The ID of something in our database */
+function parseId(value: unknown): string | null {
+    const id = readText(value);
+    return /^\w{1,40}$/.test(id) ? id : null;
+}
+
 function parsePunishment(data: { type?: unknown, minutes?: unknown }): { type: GivenPunishment, minutes: number } | null {
     const type = punishment_types.find((punishment_type) => punishment_type === data.type);
     if (!type) return null;
@@ -85,6 +100,24 @@ function parsePunishment(data: { type?: unknown, minutes?: unknown }): { type: G
 
     const minutes = Number(data.minutes);
     return Number.isInteger(minutes) && minutes >= 1 && minutes <= longest_timeout_minutes ? { type, minutes } : null;
+}
+
+type ActionBase = Pick<StaffAction, 'request_id' | 'staff_id' | 'customer_id' | 'reason'>;
+
+function parseProductAction(data: Record<string, unknown>, base: ActionBase): StaffAction | null {
+    if (data.action === 'remove-product') {
+        const transaction_id = parseId(data.transaction_id);
+        return transaction_id ? { ...base, action: 'remove-product', transaction_id } : null;
+    }
+
+    const { product_codes } = data;
+    if (!Array.isArray(product_codes) || product_codes.length < 1 || product_codes.length > max_products) return null;
+    if (!product_codes.every((code) => typeof code === 'string' && /^[\w-]{1,60}$/.test(code))) return null;
+
+    const purchase_id = readText(data.purchase_id);
+    if (purchase_id && !/^[\w:.-]{6,100}$/.test(purchase_id)) return null;
+
+    return { ...base, action: 'add-products', product_codes: [...new Set<string>(product_codes)], purchase_id, transferable: data.transferable === true };
 }
 
 /* ------------------------------- Definition ------------------------------- */
@@ -113,9 +146,11 @@ export function parseStaffAction(body: Buffer): StaffAction | null {
     }
 
     if (data.action === 'remove-punishment') {
-        const punishment_id = readText(data.punishment_id);
-        return /^\w{1,40}$/.test(punishment_id) ? { ...base, action: 'remove-punishment', punishment_id } : null;
+        const punishment_id = parseId(data.punishment_id);
+        return punishment_id ? { ...base, action: 'remove-punishment', punishment_id } : null;
     }
+
+    if (data.action === 'add-products' || data.action === 'remove-product') return parseProductAction(data, base);
 
     if (data.action === 'recover') {
         const id_type: unknown = data.id_type;
