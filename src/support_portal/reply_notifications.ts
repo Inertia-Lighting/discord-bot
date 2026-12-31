@@ -13,6 +13,8 @@ import * as Discord from 'discord.js'
 import { CustomEmbed } from '@/common/message.js'
 import config from '@/utilities/bot_config.js'
 
+import { findRoleMembers } from './role_members.js'
+
 /* -------------------------------- Constants ------------------------------- */
 
 const max_body_bytes = 20_000;
@@ -134,12 +136,14 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
     /* the support portal sends a reply again if our answer got lost, that must not become a second message */
     const announced_replies = new Set<string>();
 
-    const handle = async (request: http.IncomingMessage): Promise<number> => {
-        if (request.method !== 'POST' || request.url !== '/support-portal/reply') return 404;
+    const handle = async (request: http.IncomingMessage): Promise<number | object> => {
+        if (request.method !== 'POST' || !['/support-portal/reply', '/support-portal/roles'].includes(`${request.url}`)) return 404;
 
         const body = await readBody(request);
         if (!body) return 413;
         if (!isSignedBySupportPortal(secret, body, request.headers['x-hub-signature'])) return 401;
+
+        if (request.url === '/support-portal/roles') return await findRoleMembers(client, body) ?? 400;
 
         const reply = parseTicketReply(body);
         if (!reply) return 400;
@@ -165,10 +169,11 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
 
     const server = http.createServer((request, response) => {
         handle(request).catch((error) => {
-            console.trace('Support portal: failed to announce a reply:', error);
+            console.trace('Support portal: failed to answer:', error);
             return 502;
-        }).then((status) => {
-            response.writeHead(status, { 'Content-Type': 'application/json', 'Connection': 'close' }).end('{}');
+        }).then((answer) => {
+            const status = typeof answer === 'number' ? answer : 200;
+            response.writeHead(status, { 'Content-Type': 'application/json', 'Connection': 'close' }).end(typeof answer === 'number' ? '{}' : JSON.stringify(answer));
         });
     });
     server.requestTimeout = 10_000;
