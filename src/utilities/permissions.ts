@@ -6,7 +6,7 @@
 
 import * as Discord from 'discord.js'
 
-import { staff_roles } from './bot_config.js'
+import config, { staff_roles } from './bot_config.js'
 
 /* ------------------------------- Definition ------------------------------- */
 
@@ -19,6 +19,11 @@ export function fetchPermissions(member: Discord.GuildMember): PermissionLevel {
         if(!highestStaffRole) return PermissionLevel.Public;
 
         return highestStaffRole.access_level;
+}
+
+/** Customer service, and management and above */
+export function isCustomerService(member: Discord.GuildMember): boolean {
+    return member.roles.cache.has(config.customer_service_role_id.id) || fetchPermissions(member) >= PermissionLevel.CompanyManagement;
 }
 
 export function isDeveloper(member: Discord.GuildMember): boolean {

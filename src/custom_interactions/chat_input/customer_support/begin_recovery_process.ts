@@ -9,7 +9,7 @@ import * as Discord from 'discord.js'
 import { startRecoveryVerification } from '@/common/handlers/index.js'
 import { CustomInteraction, CustomInteractionAccessLevel, CustomInteractionRunContext } from '@/common/managers/custom_interactions_manager.js'
 import { CustomEmbed } from '@/common/message.js'
-import config from '@/utilities/bot_config.js'
+import { isCustomerService } from '@/utilities/permissions.js'
 
 /* ------------------------------- Definition ------------------------------- */
 
@@ -40,7 +40,7 @@ export default new CustomInteraction({
 
         await interaction.deferReply();
         const staff_member = interaction.member;
-        const staff_member_is_permitted = staff_member.roles.cache.has(config.customer_service_role_id.id);
+        const staff_member_is_permitted = isCustomerService(staff_member);
         if (!staff_member_is_permitted) {
             await interaction.editReply({
                 embeds: [

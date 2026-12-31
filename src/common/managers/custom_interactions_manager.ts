@@ -105,12 +105,9 @@ export enum CustomInteractionAccessLevel {
     Staff = 2,
     CustomerService = 3,
     Dev = 4,
-    SeniorDev = 5,
-    Moderators = 6,
-    Admins = 7,
-    TeamLeaders = 8,
-    CompanyManagement = 9,
-    BotAdmin = 10
+    Moderators = 5,
+    Supervisors = 6,
+    CompanyManagement = 7, // also the owners
 }
 
 /* -------------------------------------------------------------------------- */

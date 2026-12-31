@@ -57,7 +57,7 @@ export function loadSupportSystemConfig(): SupportSystemConfig {
                 otherRoleId: config.support_staff_other_role_id!,
                 productIssuesRoleId: config.support_staff_product_issues_role_id!,
                 productPurchasesRoleId: config.support_staff_product_purchases_role_id!,
-                partnershipRequestsRoleId: config.partners_role_id!,
+                partnershipRequestsRoleId: config.support_staff_partnership_requests_role_id!,
             },
         },
         timeouts: {

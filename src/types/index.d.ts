@@ -132,12 +132,9 @@ declare global {
         Staff,
         CustomerService,
         Dev,
-        SeniorDev,
         Moderators,
-        Admins,
-        TeamLeaders,
-        CompanyManagement,
-        BotAdmin
+        Supervisors,
+        CompanyManagement, // also the owners
     }
 
 }

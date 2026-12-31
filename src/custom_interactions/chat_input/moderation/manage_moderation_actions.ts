@@ -86,7 +86,7 @@ export default new CustomInteraction({
             }, {
                 name: 'remove',
                 type: Discord.ApplicationCommandOptionType.Subcommand,
-                description: 'Removes a moderation action from the database (only for admins and above).',
+                description: 'Removes a moderation action from the database (only for management and above).',
                 options: [
                     {
                         name: 'moderation_action_id',
@@ -100,7 +100,7 @@ export default new CustomInteraction({
             }, {
                 name: 'purge',
                 type: Discord.ApplicationCommandOptionType.Subcommand,
-                description: 'Removes all moderation actions for a user, except blacklists (only for admins and above).',
+                description: 'Removes all moderation actions for a user, except blacklists (only for management and above).',
                 options: [
                     {
                         name: 'user',
@@ -125,9 +125,9 @@ export default new CustomInteraction({
 
         const subcommand_name = interaction.options.getSubcommand(true);
 
-        if (['remove', 'purge'].includes(subcommand_name) && fetchPermissions(interaction.member) < PermissionLevel.Admins) {
+        if (['remove', 'purge'].includes(subcommand_name) && fetchPermissions(interaction.member) < PermissionLevel.CompanyManagement) {
             await interaction.editReply({
-                content: 'Only Admins and above can remove moderation actions.',
+                content: 'Only Management and above can remove moderation actions.',
             });
 
             return;

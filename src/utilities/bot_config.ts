@@ -36,11 +36,11 @@ const config = {
     staff_role_id: { id: '789342326978772992', access_level: PermissionLevel.Staff },
     customer_service_role_id: { id: '1111047755746521253', access_level: PermissionLevel.CustomerService },
     developer_role_id: { id: '601890527276957726', access_level: PermissionLevel.Dev },
-    lead_developer_role_id: { id: '1190376066292924466', access_level: PermissionLevel.SeniorDev },
     moderator_role_id: { id: '601891791624470557', access_level: PermissionLevel.Moderators },
-    admin_role_id: { id: '601890116344217651', access_level: PermissionLevel.Admins },
-    team_leaders_role_id: { id: '844606847469748224', access_level: PermissionLevel.TeamLeaders },
+    supervisors_role_id: { id: '1588035074123759776', access_level: PermissionLevel.Supervisors },
     company_management_role_id: { id: '875543659624407100', access_level: PermissionLevel.CompanyManagement },
+    co_owner_role_id: { id: '1104859830516191315', access_level: PermissionLevel.CompanyManagement },
+    owner_role_id: { id: '875795422852026379', access_level: PermissionLevel.CompanyManagement },
 
     // Bot Support Staff Roles
     support_staff_database_role_id: '807385028568154113',
@@ -60,9 +60,10 @@ export const staff_roles: StaffRole[] = [
     config.customer_service_role_id,
     config.developer_role_id,
     config.moderator_role_id,
-    config.admin_role_id,
-    config.team_leaders_role_id,
-    config.company_management_role_id
+    config.supervisors_role_id,
+    config.company_management_role_id,
+    config.co_owner_role_id,
+    config.owner_role_id,
 ]
 
 export default config;
