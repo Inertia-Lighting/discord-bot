@@ -27,6 +27,11 @@ const config = {
     news_channel_id: '854442081899642950',
     general_channel_id: '601890659439476766',
 
+    // Support Portal
+    support_portal_url: `${process.env.BOT_SUPPORT_PORTAL_URL ?? ''}`.replace(/\/+$/, ''), // customers get a link to their ticket here; leave empty to turn the reply messages off
+    support_portal_webhook_secret_file: `${process.env.BOT_SUPPORT_PORTAL_WEBHOOK_SECRET_FILE ?? ''}`, // a file with the secret that the support portal signs its messages to the bot with; leave empty to turn the reply messages off
+    support_portal_webhook_port: Number(process.env.BOT_SUPPORT_PORTAL_WEBHOOK_PORT ?? 8185),
+
     // Bot Staff Roles
     staff_role_id: { id: '789342326978772992', access_level: PermissionLevel.Staff },
     customer_service_role_id: { id: '1111047755746521253', access_level: PermissionLevel.CustomerService },

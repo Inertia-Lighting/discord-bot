@@ -10,6 +10,7 @@ import moment from 'moment-timezone'
 import { illegalNicknameHandler } from '@/common/handlers/index.js'
 import { CustomInteractionsManager } from '@/common/managers/custom_interactions_manager.js'
 import prisma from '@/lib/prisma_client.js'
+import { startReplyNotifications } from '@/support_portal/reply_notifications.js'
 import { startTicketReminders } from '@/support_system/core/reminder-service.js'
 import config from '@/utilities/bot_config.js'
 import { delay } from '@/utilities/index.js'
@@ -59,6 +60,9 @@ export default {
 
         /* register interactions to discord */
         setTimeout(() => CustomInteractionsManager.syncInteractionsToDiscord(client), 1 * 30_000);
+
+        /* tell customers when staff reply in the support portal */
+        startReplyNotifications(client);
 
         /* start the ticket reminders after 2 minutes */
         setTimeout(() => startTicketReminders(client), 2 * 60_000);
