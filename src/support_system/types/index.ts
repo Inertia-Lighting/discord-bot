@@ -61,6 +61,7 @@ export interface SupportTicketContext {
     channel?: Discord.TextChannel;
     createdAt: Date;
     categoryId: SupportCategoryId;
+    staffRoleIds: string[];
     ticketService: SupportTicketService;
 }
 

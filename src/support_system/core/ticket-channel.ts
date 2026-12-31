@@ -39,3 +39,15 @@ export async function editTicketChannel(
         delay(5_000).then(() => false),
     ]);
 }
+
+/**
+ * Lets the roles that handle a ticket category read and answer a ticket.
+ *
+ * Roles that were deleted in discord are left out, otherwise discord refuses the whole ticket.
+ */
+export function getStaffRoleOverwrites(guild: Discord.Guild, staffRoleIds: string[]): Discord.OverwriteData[] {
+    return staffRoleIds.filter((roleId) => guild.roles.cache.has(roleId)).map((roleId) => ({
+        id: roleId,
+        allow: [Discord.PermissionFlagsBits.ViewChannel, Discord.PermissionFlagsBits.SendMessages],
+    }));
+}
