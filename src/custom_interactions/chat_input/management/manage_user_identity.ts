@@ -306,7 +306,7 @@ export default new CustomInteraction({
             }, {
                 name: 'add',
                 type: Discord.ApplicationCommandOptionType.Subcommand,
-                description: 'Add a new user to the database (only for admins and above).',
+                description: 'Add a new user to the database (only for management and above).',
                 options: [
                     {
                         name: 'new_roblox_id',
@@ -339,7 +339,7 @@ export default new CustomInteraction({
         /* ensure the user running this command is authorized to do so */
         const staff_member_is_permitted = (
             interaction.member.roles.cache.has(config.support_staff_database_role_id) &&
-            (subcommand_name !== 'add' || fetchPermissions(interaction.member) >= PermissionLevel.Admins)
+            (subcommand_name !== 'add' || fetchPermissions(interaction.member) >= PermissionLevel.CompanyManagement)
         );
         if (!staff_member_is_permitted) {
             await interaction.editReply({

@@ -34,7 +34,7 @@ export default new CustomInteraction({
             }, {
                 name: 'request_feedback',
                 type: Discord.ApplicationCommandOptionType.Boolean,
-                description: 'Request user feedback? (only for team leaders and above)',
+                description: 'Request user feedback? (only for supervisors and above)',
                 required: false,
             },
         ],
@@ -53,11 +53,11 @@ export default new CustomInteraction({
         const reason = interaction.options.getString('reason', true);
         const request_feedback = interaction.options.getBoolean('request_feedback', false) ?? true; // ask for feedback by default
 
-        // Ensure that only Team Leaders and above can close tickets without asking for feedback.
+        // Ensure that only Supervisors and above can close tickets without asking for feedback.
         const userPermission = fetchPermissions(interaction.member)
         if (
             request_feedback === false &&
-            userPermission < PermissionLevel.TeamLeaders
+            userPermission < PermissionLevel.Supervisors
         ) {
             await interaction.editReply({
                 content: 'You lack permission to close tickets without asking for feedback.',

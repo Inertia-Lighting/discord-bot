@@ -25,7 +25,7 @@ export async function illegalNicknameHandler(client: Discord.Client<true>, membe
     if (member.user.system) return;
     if (!member.manageable) return; // the user has a higher role than the bot, so don't continue
     const userPermissions = fetchPermissions(member)
-    if (userPermissions === PermissionLevel.Moderators || userPermissions === PermissionLevel.SeniorDev) return;
+    if (userPermissions >= PermissionLevel.Moderators) return;
 
     const user_display_name = `${member.displayName}`; // force to be a string
     const non_allowed_occurrences = user_display_name.match(non_allowed_regex_filter) ?? []; // force to be an array
