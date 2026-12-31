@@ -17,6 +17,7 @@ import { fetchDiscordUser } from './account_recovery.js'
 import { isUndeliverable } from './direct_messages.js'
 import { findMemberNames, findRoleMembers } from './role_members.js'
 import { doStaffAction, parseStaffAction } from './staff_actions.js'
+import { doGiveawayAction, listGiveawayPlaces, parseGiveawayAction } from './staff_giveaways.js'
 import { announceTicketToStaff, parseStaffTicket } from './staff_notifications.js'
 import { logTransfer, parseTransfer } from './transfer_log.js'
 
@@ -214,6 +215,11 @@ export function startReplyNotifications(client: Discord.Client<true>): http.Serv
             const action = parseStaffAction(body);
             return action ? await doStaffAction(client, action) : 400;
         }],
+        ['/support-portal/giveaway', async (body) => {
+            const action = parseGiveawayAction(body);
+            return action ? await doGiveawayAction(client, action) : 400;
+        }],
+        ['/support-portal/giveaway-places', async () => await listGiveawayPlaces(client)],
         ['/support-portal/discord-user', async (body) => {
             const user_id = parseUserId(body);
             return user_id ? { user: await describeDiscordUser(client, user_id) } : 400;

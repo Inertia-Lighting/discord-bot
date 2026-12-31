@@ -26,6 +26,7 @@ const config = {
     info_channel_id: '737156807910359091',
     news_channel_id: '854442081899642950',
     general_channel_id: '601890659439476766',
+    giveaways_channel_id: '1046125336041103370', // where giveaways are announced, unless staff choose another channel
 
     // Support Portal
     support_portal_url: `${process.env.BOT_SUPPORT_PORTAL_URL ?? ''}`.replace(/\/+$/, ''), // the website, customers get a link to their ticket there; leave empty to turn the reply messages off
