@@ -26,28 +26,28 @@ const PRIORITY_CONFIGS: Record<TicketPriority, PriorityConfig> = {
     [TicketPriority.Low]: {
         priority: TicketPriority.Low,
         emoji: '🟢',
-        slaHours: 24, // 1 day
+        slaDays: 3,
         color: CustomEmbed.Color.Green,
         label: 'Low Priority'
     },
     [TicketPriority.Medium]: {
         priority: TicketPriority.Medium,
         emoji: '🟡',
-        slaHours: 8, // 8 hours
+        slaDays: 2,
         color: CustomEmbed.Color.Yellow,
         label: 'Medium Priority'
     },
     [TicketPriority.High]: {
         priority: TicketPriority.High,
         emoji: '🔴',
-        slaHours: 1, // 1 hour
+        slaDays: 1,
         color: CustomEmbed.Color.Red,
         label: 'High Priority'
     },
     [TicketPriority.OnHold]: {
         priority: TicketPriority.OnHold,
         emoji: '⏸️',
-        slaHours: 0, // No SLA
+        slaDays: 0, // No SLA
         color: CustomEmbed.Color.Gray,
         label: 'On Hold'
     }
@@ -115,9 +115,9 @@ export class TicketPriorityServiceImpl implements TicketPriorityService {
      */
     private calculateDeadline(priority: TicketPriority): Date {
         // OnHold tickets have no deadline, one year is effectively the same
-        const hours = priority === TicketPriority.OnHold ? 365 * 24 : this.getPriorityConfig(priority).slaHours;
+        const days = priority === TicketPriority.OnHold ? 365 : this.getPriorityConfig(priority).slaDays;
 
-        return new Date(Date.now() + hours * 60 * 60 * 1000);
+        return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
     }
 
     /**
@@ -171,7 +171,7 @@ export class TicketPriorityServiceImpl implements TicketPriorityService {
 
     /**
      * Gets all tickets that wait for staff, are past their deadline, and are due for a reminder.
-     * The reminder is repeated after the response time of the priority, but at most every 2 hours.
+     * The reminder is repeated after the response time of the priority.
      */
     async getTicketsNeedingReminder(): Promise<TicketPriorityContext[]> {
         const now = Date.now();
@@ -188,8 +188,8 @@ export class TicketPriorityServiceImpl implements TicketPriorityService {
         return tickets.filter(ticket => {
             if (!ticket.escalationStarted) return true;
 
-            const repeatHours = Math.max(2, this.getPriorityConfig(ticket.priority as TicketPriority).slaHours);
-            return now - ticket.escalationStarted.getTime() >= repeatHours * 60 * 60 * 1000;
+            const repeatDays = this.getPriorityConfig(ticket.priority as TicketPriority).slaDays;
+            return now - ticket.escalationStarted.getTime() >= repeatDays * 24 * 60 * 60 * 1000;
         }).map(ticket => ({
             channelId: ticket.channelId,
             priority: ticket.priority as TicketPriority,

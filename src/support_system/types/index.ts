@@ -24,7 +24,7 @@ export enum TicketPriority {
 export interface PriorityConfig {
     priority: TicketPriority;
     emoji: string;
-    slaHours: number;
+    slaDays: number;
     color: number;
     label: string;
 }

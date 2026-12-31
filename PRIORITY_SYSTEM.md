@@ -10,9 +10,9 @@ The ticket priority system adds comprehensive priority management to Discord sup
 
 | Priority | Emoji | SLA Time | Color | Use Case |
 |----------|-------|----------|-------|----------|
-| Low      | 🟢    | 24 hours | Green | General questions and non-urgent issues |
-| Medium   | 🟡    | 8 hours  | Yellow | Issues affecting functionality |
-| High     | 🔴    | 1 hour   | Red | Critical issues needing immediate attention |
+| Low      | 🟢    | 3 days   | Green | General questions and non-urgent issues |
+| Medium   | 🟡    | 2 days   | Yellow | Issues affecting functionality |
+| High     | 🔴    | 1 day    | Red | Critical issues |
 | On Hold  | ⏸️    | No SLA   | Gray | Tickets paused pending user response or external dependencies |
 
 ### Key Functionality
@@ -33,10 +33,10 @@ The ticket priority system adds comprehensive priority management to Discord sup
 **Access**: Customer service and above
 
 **Examples**:
-- `/priority level:medium` - Sets ticket to medium priority (8 hours SLA)
-- `/priority level:high` - Sets ticket to high priority (1 hour SLA)  
+- `/priority level:medium` - Sets ticket to medium priority (2 days SLA)
+- `/priority level:high` - Sets ticket to high priority (1 day SLA)  
 - `/priority level:onhold` - Sets ticket to on hold (no SLA, no reminders)
-- `/priority level:low` - Sets ticket to low priority (24 hours SLA)
+- `/priority level:low` - Sets ticket to low priority (3 days SLA)
 
 ## How It Works
 
@@ -54,7 +54,7 @@ The ticket priority system adds comprehensive priority management to Discord sup
 ### Reminders
 1. The bot checks all tickets 2 minutes after it starts, and then every 10 minutes
 2. Tickets past their deadline that still wait for staff are listed in one message in the reminder channel. Nobody is pinged
-3. The reminder for a ticket is repeated after the response time of its priority: every 2 hours for high, every 8 hours for medium, every 24 hours for low
+3. The reminder for a ticket is repeated after the response time of its priority: every day for high, every 2 days for medium, every 3 days for low
 4. **On Hold tickets get no reminders**
 
 ### Who Has to Answer

@@ -180,7 +180,7 @@ export class SupportTicketServiceImpl implements SupportTicketService {
                 '',
                 '**Priority Information:**',
                 `• Current Priority: ${priorityConfig.label}`,
-                `• Expected Response Time: ${priorityConfig.slaHours} ${priorityConfig.slaHours === 1 ? 'hour' : 'hours'}`,
+                `• Expected Response Time: ${priorityConfig.slaDays} ${priorityConfig.slaDays === 1 ? 'day' : 'days'}`,
                 `• SLA Deadline: ${priorityContext ? `<t:${Math.floor(priorityContext.slaDeadline.getTime() / 1000)}:R>` : 'Not set'}`,
                 '',
                 '**Important Guidelines:**',
@@ -192,9 +192,9 @@ export class SupportTicketServiceImpl implements SupportTicketService {
                 {
                     name: 'Available Priority Levels',
                     value: [
-                        '🟢 **Low Priority** - General questions (24 hours)',
-                        '🟡 **Medium Priority** - Issues affecting functionality (8 hours)',
-                        '🔴 **High Priority** - Critical issues needing immediate attention (1 hour)',
+                        '🟢 **Low Priority** - General questions (3 days)',
+                        '🟡 **Medium Priority** - Issues affecting functionality (2 days)',
+                        '🔴 **High Priority** - Critical issues (1 day)',
                         '⏸️ **On Hold** - Ticket is paused (No SLA)',
                     ].join('\n'),
                     inline: false,
