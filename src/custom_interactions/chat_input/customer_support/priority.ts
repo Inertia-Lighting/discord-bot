@@ -32,15 +32,15 @@ export default new CustomInteraction({
                 required: true,
                 choices: [
                     {
-                        name: '🟢 Low Priority (24 hours)',
+                        name: '🟢 Low Priority (3 days)',
                         value: TicketPriority.Low,
                     },
                     {
-                        name: '🟡 Medium Priority (8 hours)',
+                        name: '🟡 Medium Priority (2 days)',
                         value: TicketPriority.Medium,
                     },
                     {
-                        name: '🔴 High Priority (1 hour)',
+                        name: '🔴 High Priority (1 day)',
                         value: TicketPriority.High,
                     },
                     {

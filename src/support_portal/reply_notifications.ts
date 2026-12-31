@@ -136,7 +136,7 @@ function ticketReceivedMessage(ticket: TicketReply): Discord.MessageCreateOption
     return ticketMessage(ticket, 'We received your ticket', (name) => [
         `Thanks, we have ${name}.`,
         '',
-        'Our staff first look at how urgent it is. From then on we aim to reply within 1 hour if it is urgent, 8 hours for most tickets and 24 hours if it can wait.',
+        'Our staff first look at how urgent it is. From then on we aim to reply within 1 day if it is urgent, 2 days for most tickets and 3 days if it can wait.',
         '',
         'Open the ticket to answer our first questions or to add something. You get a message here when our staff reply. We can\'t see messages that you send to this bot.',
     ]);
