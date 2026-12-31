@@ -29,7 +29,7 @@ export default new CustomInteraction({
     },
     metadata: {
         required_run_context: CustomInteractionRunContext.Guild,
-        required_access_level: CustomInteractionAccessLevel.CompanyManagement,
+        required_access_level: CustomInteractionAccessLevel.Moderators,
     },
     handler: async (discord_client, interaction) => {
         if (!interaction.isChatInputCommand()) return;
