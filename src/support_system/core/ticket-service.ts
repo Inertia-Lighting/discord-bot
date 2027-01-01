@@ -462,9 +462,7 @@ export class SupportTicketServiceImpl implements SupportTicketService {
                     });
 
                     await transcriptMessageData.message.edit({
-                        embeds: [
-                            // transcriptMessageData.embed,
-                             customerReviewEmbed],
+                        embeds: [transcriptMessageData.embed, customerReviewEmbed],
                     }).catch(console.warn);
                 }
 
